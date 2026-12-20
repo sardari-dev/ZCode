@@ -28,7 +28,10 @@ import {
 import { logger } from "./logger.js";
 import { readWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
 import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
-import { FA_UPDATE_MANIFEST_URL } from "./faUpdateConfig.js";
+import {
+  FA_SKIP_WINDOWS_SIGNATURE_VERIFICATION,
+  FA_UPDATE_MANIFEST_URL,
+} from "./faUpdateConfig.js";
 
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
@@ -694,7 +697,11 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
   }
   const previousInstallVerification = menuState.installVerification;
   let verifiedInstallerPath: string | null = null;
-  if (process.platform === "win32" && app.isPackaged) {
+  if (
+    process.platform === "win32" &&
+    app.isPackaged &&
+    !FA_SKIP_WINDOWS_SIGNATURE_VERIFICATION
+  ) {
     const version = menuState.version;
     const installerPath = getWindowsUpdateInstallerPath();
     setAutoUpdaterMenuState({ ...menuState, installVerification: { kind: "verifying" } });

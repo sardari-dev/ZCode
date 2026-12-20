@@ -20,14 +20,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
-      ZCODE_ELECTRON_RUNTIME_MIRROR: https://github.com/electron/electron/releases/download/
-      ZCODE_ENV: production
-      HUSKY: "0"
+    outputs:
+      up_to_date: ${{ steps.rebase.outputs.up_to_date }}
+      commit: ${{ steps.rebase.outputs.commit }}
+      version: ${{ steps.version.outputs.version }}
+      core: ${{ steps.version.outputs.core }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - name: Checkout fa-rtl
         uses: actions/checkout@v4
@@ -54,31 +54,9 @@ jobs:
           echo "up_to_date=false" >> "$GITHUB_OUTPUT"
           echo "Rebasing fa-rtl onto upstream/main..."
           git rebase upstream/main
+          git push --force-with-lease origin HEAD:fa-rtl
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git log --oneline -5
-
-      - name: Setup pnpm
-        if: steps.rebase.outputs.up_to_date != 'true'
-        uses: pnpm/action-setup@v4
-        with:
-          version: "10.33.2"
-
-      - name: Setup Node.js
-        if: steps.rebase.outputs.up_to_date != 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24.14.0"
-          cache: pnpm
-
-      - name: Install dependencies
-        if: steps.rebase.outputs.up_to_date != 'true'
-        run: |
-          pnpm install --frozen-lockfile || {
-            echo "First pnpm install failed (often a transient pnpm link race); retrying once..."
-            sleep 5
-            pnpm install --frozen-lockfile
-          }
-        env:
-          CI: "true"
 
       - name: Compute fork version
         id: version
@@ -88,23 +66,82 @@ jobs:
           CORE="${VERSION%-fa1}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "core=$CORE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building version: $VERSION"
 
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.up_to_date != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+      ZCODE_ELECTRON_RUNTIME_MIRROR: https://github.com/electron/electron/releases/download/
+      ZCODE_ENV: production
+      ZCODE_FA_VERSION: ${{ needs.prepare.outputs.version }}
+      ZCODE_AUTO_UPDATE: "1"
+      HUSKY: "0"
+    steps:
+      - name: Checkout build commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "10.33.2"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+          cache: pnpm
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile || {
+            echo "First pnpm install failed (often a transient pnpm link race); retrying once..."
+            sleep 5
+            pnpm install --frozen-lockfile
+          }
+        env:
+          CI: "true"
+
       - name: Build Linux deb
-        if: steps.rebase.outputs.up_to_date != 'true'
+        if: matrix.name == 'linux'
+        shell: bash
         run: bash scripts/fa/build-linux.sh
         env:
-          ZCODE_FA_VERSION: ${{ steps.version.outputs.version }}
           ZCODE_FA_SKIP_DESKTOP: "1"
-          ZCODE_AUTO_UPDATE: "1"
           ZCODE_TARGET_OS: linux
           ZCODE_TARGET_ARCH: x64
 
-      - name: Prepare release assets
-        id: assets
-        if: steps.rebase.outputs.up_to_date != 'true'
+      - name: Build Windows installer
+        if: matrix.name == 'windows'
+        shell: pwsh
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          $env:ZCODE_TARGET_OS = "win"
+          $env:ZCODE_TARGET_ARCH = "x64"
+          pnpm bundle:desktop -- --os win --arch x64
+
+      - name: Prepare Linux assets
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          VERSION="${{ needs.prepare.outputs.version }}"
           DEB="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-linux-*.deb 2>/dev/null | head -n1 || true)"
           if [ -z "$DEB" ]; then
             DEB="$(ls -1t packages/desktop/dist/*.deb 2>/dev/null | head -n1 || true)"
@@ -121,35 +158,94 @@ jobs:
               ;;
           esac
           ASSET_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/${ASSET_NAME}"
-          node scripts/fa/rewrite-manifest.mjs packages/desktop/dist/latest-linux.yml "$ASSET_URL"
-          sha256sum "$DEB" > "${DEB}.sha256"
-          echo "deb=$DEB" >> "$GITHUB_OUTPUT"
-          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          node scripts/fa/write-manifest.mjs release-assets/latest-linux.yml "$VERSION" "$DEB" "$ASSET_URL"
+          cp "$DEB" release-assets/
+          (cd release-assets && sha256sum "$ASSET_NAME" > "${ASSET_NAME}.sha256")
+
+      - name: Prepare Windows assets
+        if: matrix.name == 'windows'
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          VERSION="${{ needs.prepare.outputs.version }}"
+          EXE="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-win-*.exe 2>/dev/null | head -n1 || true)"
+          if [ -z "$EXE" ]; then
+            EXE="$(ls -1t packages/desktop/dist/*.exe 2>/dev/null | head -n1 || true)"
+          fi
+          if [ -z "$EXE" ]; then
+            echo "No .exe artifact found in packages/desktop/dist" >&2
+            ls -la packages/desktop/dist || true
+            exit 1
+          fi
+          ASSET_NAME="$(basename "$EXE")"
+          case "$ASSET_NAME" in
+            *Preview*|*_TEST*)
+              echo "Unexpected preview/test artifact: $ASSET_NAME" >&2
+              exit 1
+              ;;
+          esac
+          ASSET_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/${ASSET_NAME}"
+          node scripts/fa/write-manifest.mjs release-assets/latest.yml "$VERSION" "$EXE" "$ASSET_URL"
+          cp "$EXE" release-assets/
+          (cd release-assets && sha256sum "$ASSET_NAME" > "${ASSET_NAME}.sha256")
+
+      - name: Upload build assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: zcode-${{ matrix.name }}
+          path: release-assets/*
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.up_to_date != 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout fa-rtl
+        uses: actions/checkout@v4
+        with:
+          ref: fa-rtl
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Download build assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: zcode-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
 
       - name: Publish GitHub Release
-        if: steps.rebase.outputs.up_to_date != 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          TAG="${{ steps.assets.outputs.tag }}"
-          DEB="${{ steps.assets.outputs.deb }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
+          COMMIT="${{ needs.prepare.outputs.commit }}"
           REPO="${{ github.repository }}"
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml --clobber --repo "$REPO"
+            gh release upload "$TAG" release-assets/* --clobber --repo "$REPO"
           else
-            gh release create "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml \
+            gh release create "$TAG" release-assets/* \
               --repo "$REPO" \
-              --target "$(git rev-parse HEAD)" \
+              --target "$COMMIT" \
               --title "ZCode ${VERSION} (Persian RTL)" \
               --notes "Auto-built from upstream zai-org/ZCode plus the Persian/RTL commits on fa-rtl."
           fi
 
-      - name: Commit version bump and push rebased branch
-        if: steps.rebase.outputs.up_to_date != 'true'
+      - name: Commit version bump and push branch
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          printf '%s\n' "${{ steps.version.outputs.core }}" > scripts/fa/version-core.txt
+          VERSION="${{ needs.prepare.outputs.version }}"
+          printf '%s\n' "${{ needs.prepare.outputs.core }}" > scripts/fa/version-core.txt
           git add scripts/fa/version-core.txt
           git commit -m "chore(fa): release ${VERSION} [skip ci]" || true
-          git push --force-with-lease origin HEAD:fa-rtl
+          git push origin HEAD:fa-rtl
