@@ -16,6 +16,7 @@ import type { BundledTheme } from "shiki";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Textarea } from "@/components/ui/textarea.js";
+import { detectTextDirection, hasPersianLetters } from "@/lib/bidi.js";
 import type { CodeCommentPreview, CodeCommentRange } from "@/lib/codeCommentContext.js";
 import { isDarkCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
 import { DIFFS_PREFERRED_HIGHLIGHTER } from "@/lib/diffsHighlighterEngine.js";
@@ -251,6 +252,39 @@ function patchCodeCommentUtilityButtons(root: ParentNode, label: string) {
   for (const button of root.querySelectorAll<HTMLButtonElement>("button[data-utility-button]")) {
     button.title = label;
     button.setAttribute("aria-label", label);
+  }
+}
+
+const CODE_COMMENT_PREFIX_PATTERN =
+  /^(\s*(?:\/\/+|#+|--+|;+|%+|<!--|\/\*+|\*+\/?|REM(?=\s))\s*)([\s\S]*)$/i;
+
+/**
+ * Code stays LTR, but a Persian comment inside an LTR code line gets split into
+ * "marker + RTL span". Without this, an English word in the middle of a Persian
+ * comment breaks it into separate RTL runs that display in reverse order.
+ * Runs inside @pierre/diffs shadow roots, so it is called after each render and
+ * re-applied by the observer when the highlighter rewrites a line.
+ */
+function patchPersianCodeComments(root: ParentNode) {
+  for (const span of root.querySelectorAll<HTMLElement>("[data-line] > span")) {
+    if (span.querySelector("[data-zcode-bidi-rtl]")) continue;
+    const text = span.textContent ?? "";
+    if (!hasPersianLetters(text)) continue;
+    const match = CODE_COMMENT_PREFIX_PATTERN.exec(text);
+    if (!match) continue;
+    const prefix = match[1] ?? "";
+    const body = match[2] ?? "";
+    if (!body.trim()) continue;
+    if (detectTextDirection(body) !== "rtl") continue;
+
+    const rtlSpan = document.createElement("span");
+    rtlSpan.setAttribute("data-zcode-bidi-rtl", "");
+    rtlSpan.dir = "rtl";
+    rtlSpan.lang = "fa";
+    rtlSpan.style.unicodeBidi = "isolate";
+    rtlSpan.textContent = body;
+    span.textContent = prefix;
+    span.appendChild(rtlSpan);
   }
 }
 
@@ -691,6 +725,53 @@ export function CodeViewer({
       }
     };
   }, [canUseCommentGutterUtility, labels.addCommentTooltip]);
+  // Persian comments inside code blocks: split the comment marker from the RTL comment
+  // body so mixed Persian/English comments keep their reading order inside LTR code.
+  useEffect(() => {
+    const root = viewerRef.current;
+    if (!root) return;
+
+    const observers: MutationObserver[] = [];
+    const observedRoots = new WeakSet<Node>();
+    let animationFrame = 0;
+
+    const observeRoot = (target: ParentNode) => {
+      if (observedRoots.has(target)) return;
+      observedRoots.add(target);
+      const observer = new MutationObserver(schedulePatch);
+      observer.observe(target, { childList: true, subtree: true, characterData: true });
+      observers.push(observer);
+    };
+
+    const patch = () => {
+      patchPersianCodeComments(root);
+      walkShadowRoots(root, (shadowRoot) => {
+        observeRoot(shadowRoot);
+        patchPersianCodeComments(shadowRoot);
+      });
+    };
+
+    function schedulePatch() {
+      if (animationFrame) return;
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0;
+        patch();
+      });
+    }
+
+    observeRoot(root);
+    patch();
+    schedulePatch();
+
+    return () => {
+      if (animationFrame) {
+        window.cancelAnimationFrame(animationFrame);
+      }
+      for (const observer of observers) {
+        observer.disconnect();
+      }
+    };
+  }, [code, enableSyntaxHighlighting, language, theme]);
   const focusedStartLine = primaryFocusedStartLine;
   const focusedEndLine = primaryFocusedEndLine;
   // 文件链接的定位跨度终点：各段中最大的结束行；代码评审不设，保持只居中起始行的旧行为。
