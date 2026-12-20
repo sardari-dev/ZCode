@@ -1,0 +1,34 @@
+name: FA Diagnose Windows Toolchain
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fa-rtl
+      - name: Diagnose CMake and Visual Studio
+        shell: pwsh
+        run: |
+          Write-Host "=== where cmake ==="
+          where.exe cmake
+          Write-Host "=== cmake version ==="
+          cmake --version
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          Write-Host "=== vswhere exists: $(Test-Path $vswhere) ==="
+          if (Test-Path $vswhere) {
+            Write-Host "=== latest installationPath ==="
+            & $vswhere -latest -products * -property installationPath
+            Write-Host "=== latest with VC tools ==="
+            & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            Write-Host "=== all installations ==="
+            & $vswhere -all -products * -format json
+          }
+          Write-Host "=== VS dirs ==="
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+          Write-Host "=== try configure ==="
+          cmake -S scripts/windows-runtime-host -B "$env:TEMP\zrh-diag" -G "Visual Studio 17 2022" -A x64 2>&1 | Out-String
