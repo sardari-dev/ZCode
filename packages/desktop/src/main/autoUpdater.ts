@@ -28,6 +28,7 @@ import {
 import { logger } from "./logger.js";
 import { readWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
 import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
+import { FA_UPDATE_MANIFEST_URL } from "./faUpdateConfig.js";
 
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
@@ -1068,8 +1069,10 @@ async function syncAutoUpdateCheckChannelFromSettings(
 }
 
 function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
-  // 在更新器装配边界再次约束，避免内部调用绕过启动配置解析。
-  const manifestUrl = app.isPackaged ? undefined : options.updateFeedSource?.url.trim();
+  // Persian/RTL fork: packaged builds read the fork's GitHub Releases manifest so
+  // updates keep the RTL changes. Unpackaged dev runs still accept an explicit feed.
+  const manifestUrl =
+    options.updateFeedSource?.url.trim() ?? (app.isPackaged ? FA_UPDATE_MANIFEST_URL : undefined);
   autoUpdater.setFeedURL({
     provider: "custom",
     updateProvider: ManifestUpdateProvider,

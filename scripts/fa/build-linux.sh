@@ -56,20 +56,34 @@ compute_version() {
   printf '%s' "$candidate"
 }
 
-VERSION="$(compute_version "$BASE_VERSION" "$INSTALLED_VERSION")"
+if [ -n "${ZCODE_FA_VERSION:-}" ]; then
+  VERSION="$ZCODE_FA_VERSION"
+else
+  VERSION="$(compute_version "$BASE_VERSION" "$INSTALLED_VERSION")"
+fi
 echo "==> Building ZCode $VERSION (upstream base $BASE_VERSION, installed ${INSTALLED_VERSION:-none})"
 
 export ZCODE_FA_VERSION="$VERSION"
-export ZCODE_AUTO_UPDATE=""
+# Fork builds enable the in-app updater, pointed at this fork's GitHub Releases feed
+# (see packages/desktop/src/main/faUpdateConfig.ts).
+export ZCODE_AUTO_UPDATE="${ZCODE_AUTO_UPDATE:-1}"
 export ZCODE_TARGET_OS=linux
 export ZCODE_TARGET_ARCH=x64
 
 pnpm bundle:desktop -- --os linux --arch x64
 
-DEB="$(ls -1t packages/desktop/dist/*.deb 2>/dev/null | head -n1 || true)"
+DEB="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-linux-*.deb 2>/dev/null | head -n1 || true)"
+if [ -z "$DEB" ] || [ ! -f "$DEB" ]; then
+  DEB="$(ls -1t packages/desktop/dist/*.deb 2>/dev/null | head -n1 || true)"
+fi
 if [ -z "$DEB" ] || [ ! -f "$DEB" ]; then
   echo "Build finished but no .deb was found in packages/desktop/dist." >&2
   exit 1
+fi
+
+if [ "${ZCODE_FA_SKIP_DESKTOP:-0}" = "1" ]; then
+  echo "==> Package ready: $DEB"
+  exit 0
 fi
 
 mkdir -p "$DESKTOP_DIR"

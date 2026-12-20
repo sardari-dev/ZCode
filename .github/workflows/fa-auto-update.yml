@@ -1,0 +1,134 @@
+name: FA Auto Update & Release
+
+on:
+  schedule:
+    # Check upstream every hour. If upstream/main has no new commits the job exits
+    # in seconds without building anything.
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build and release even if upstream/main has no new commits"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fa-auto-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+      ZCODE_ELECTRON_RUNTIME_MIRROR: https://github.com/electron/electron/releases/download/
+      HUSKY: "0"
+    steps:
+      - name: Checkout fa-rtl
+        uses: actions/checkout@v4
+        with:
+          ref: fa-rtl
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream and rebase
+        id: rebase
+        run: |
+          git remote add upstream https://github.com/zai-org/ZCode.git 2>/dev/null || git remote set-url upstream https://github.com/zai-org/ZCode.git
+          git fetch upstream main --tags
+          if git merge-base --is-ancestor upstream/main HEAD && [ "${{ github.event.inputs.force }}" != "true" ]; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "Already up to date with upstream/main; nothing to build."
+            exit 0
+          fi
+          echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          echo "Rebasing fa-rtl onto upstream/main..."
+          git rebase upstream/main
+          git log --oneline -5
+
+      - name: Setup pnpm
+        if: steps.rebase.outputs.up_to_date != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: "10.33.2"
+
+      - name: Setup Node.js
+        if: steps.rebase.outputs.up_to_date != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.rebase.outputs.up_to_date != 'true'
+        run: pnpm install --frozen-lockfile
+        env:
+          CI: "true"
+
+      - name: Compute fork version
+        id: version
+        if: steps.rebase.outputs.up_to_date != 'true'
+        run: |
+          VERSION="$(node scripts/fa/next-version.mjs)"
+          CORE="${VERSION%-fa1}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "core=$CORE" >> "$GITHUB_OUTPUT"
+          echo "Building version: $VERSION"
+
+      - name: Build Linux deb
+        if: steps.rebase.outputs.up_to_date != 'true'
+        run: bash scripts/fa/build-linux.sh
+        env:
+          ZCODE_FA_VERSION: ${{ steps.version.outputs.version }}
+          ZCODE_FA_SKIP_DESKTOP: "1"
+          ZCODE_AUTO_UPDATE: "1"
+          ZCODE_TARGET_OS: linux
+          ZCODE_TARGET_ARCH: x64
+
+      - name: Prepare release assets
+        id: assets
+        if: steps.rebase.outputs.up_to_date != 'true'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          DEB="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-linux-*.deb | head -n1)"
+          ASSET_NAME="$(basename "$DEB")"
+          ASSET_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/${ASSET_NAME}"
+          node scripts/fa/rewrite-manifest.mjs packages/desktop/dist/latest-linux.yml "$ASSET_URL"
+          sha256sum "$DEB" > "${DEB}.sha256"
+          echo "deb=$DEB" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: steps.rebase.outputs.up_to_date != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          TAG="${{ steps.assets.outputs.tag }}"
+          DEB="${{ steps.assets.outputs.deb }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml --clobber
+          else
+            gh release create "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml \
+              --target "$(git rev-parse HEAD)" \
+              --title "ZCode ${VERSION} (Persian RTL)" \
+              --notes "Auto-built from upstream zai-org/ZCode plus the Persian/RTL commits on fa-rtl."
+          fi
+
+      - name: Commit version bump and push rebased branch
+        if: steps.rebase.outputs.up_to_date != 'true'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          printf '%s\n' "${{ steps.version.outputs.core }}" > scripts/fa/version-core.txt
+          git add scripts/fa/version-core.txt
+          git commit -m "chore(fa): release ${VERSION} [skip ci]" || true
+          git push --force-with-lease origin HEAD:fa-rtl
