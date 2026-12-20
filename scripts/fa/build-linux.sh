@@ -27,10 +27,15 @@ compute_version() {
   patch_num="${patch_num%%[!0-9]*}"
   patch_num="${patch_num:-0}"
   local candidate="${major}.${minor}.${patch_num}-fa1"
-  if [ -n "$installed" ] && ! dpkg --compare-versions "$candidate" gt "$installed" 2>/dev/null; then
+  # electron-builder turns the semver prerelease `-fa1` into Debian `~fa1`, which
+  # sorts BEFORE the plain version. Compare using the Debian spelling so the
+  # generated package always upgrades the installed one.
+  local candidate_deb="${major}.${minor}.${patch_num}~fa1"
+  if [ -n "$installed" ] && ! dpkg --compare-versions "$candidate_deb" gt "$installed" 2>/dev/null; then
     # Start from whichever core is newer: upstream base or the installed package.
     local installed_core="${installed%%-*}"
     installed_core="${installed_core%%+*}"
+    installed_core="${installed_core%%~*}"
     local inst_major inst_minor inst_patch
     if IFS=. read -r inst_major inst_minor inst_patch <<< "$installed_core"; then
       inst_patch="${inst_patch%%[!0-9]*}"
@@ -43,7 +48,7 @@ compute_version() {
     fi
     patch_num=$((patch_num + 1))
     candidate="${major}.${minor}.${patch_num}-fa1"
-    while ! dpkg --compare-versions "$candidate" gt "$installed" 2>/dev/null; do
+    while ! dpkg --compare-versions "${major}.${minor}.${patch_num}~fa1" gt "$installed" 2>/dev/null; do
       patch_num=$((patch_num + 1))
       candidate="${major}.${minor}.${patch_num}-fa1"
     done
@@ -74,6 +79,7 @@ cp -f "$DEB" "$DESKTOP_DIR/"
 find "$DESKTOP_DIR" -maxdepth 1 -name 'ZCode-*-linux-*.deb' ! -name "$(basename "$DEB")" -delete
 cp -f "$REPO_DIR/scripts/fa/install-desktop.sh" "$DESKTOP_DIR/install-zcode-fa.sh"
 cp -f "$REPO_DIR/scripts/fa/update-upstream.sh" "$DESKTOP_DIR/update-zcode-fa.sh"
+cp -f "$REPO_DIR/scripts/fa/README.md" "$DESKTOP_DIR/ZCODE-FA-README.md"
 chmod +x "$DESKTOP_DIR/install-zcode-fa.sh" "$DESKTOP_DIR/update-zcode-fa.sh"
 
 echo
