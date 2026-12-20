@@ -39,6 +39,20 @@ export function extractPrebuiltArchive({ archivePath, archiveExt, extractDir, cw
   mkdirSync(extractDir, { recursive: true });
   if (archiveExt === "zip") {
     if (process.platform === "win32") {
+      // Windows PowerShell 5.1's Expand-Archive -Force calls a .NET Core-only
+      // ExtractToDirectory overload and fails on some archives. Prefer the native
+      // bsdtar shipped with modern Windows, which reads zip archives directly.
+      const systemTar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+      try {
+        runCommand(systemTar, ["-xf", archivePath, "-C", extractDir], { cwd });
+        return;
+      } catch (error) {
+        console.warn(
+          `[prebuilt-binary-extract] tar.exe zip extraction failed, falling back to PowerShell: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
       runCommand("powershell.exe", [
         "-NoProfile",
         "-NonInteractive",
