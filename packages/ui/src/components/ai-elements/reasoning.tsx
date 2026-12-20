@@ -14,6 +14,7 @@ import { cn } from "../lib/utils.js";
 import { TID_CHAT_REASONING_CONTENT, TID_CHAT_REASONING_TRIGGER } from "@zcode/shared/test-ids";
 import { BrainIcon, ChevronRightIcon } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { getTextDirectionProps } from "@/lib/bidi.js";
 import { QueuedSummaryContent } from "@/ToolCallBlocks/QueuedSummaryContent.js";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useBottomFollowingScroll } from "@/mentions/components/scrollMask.js";
@@ -454,7 +455,7 @@ export const ReasoningContent = memo(
               className={cn(
                 "max-h-60 space-y-2 overflow-auto text-ui-base text-foreground-subtlest",
                 // CUA Group 已提供清晰的父级边界；子思考继续显示左导线与缩进会形成重复层级。
-                variant === "default" && "ml-2 border-border border-l pl-3.5",
+                variant === "default" && "ms-2 border-border border-s ps-3.5",
               )}
               data-reasoning-scroll-mask={scrollMaskData}
               onScroll={handleScroll}
@@ -468,7 +469,8 @@ export const ReasoningContent = memo(
                   每次 chunk 都会重跑 Markdown 解析和插件渲染，字数越多越卡；这里按纯文本展示并保留换行。 */}
               <div
                 ref={contentRef}
-                className="min-w-0 whitespace-pre-wrap break-words text-foreground-subtlest"
+                {...getTextDirectionProps(children)}
+                className="min-w-0 whitespace-pre-wrap break-words text-start text-foreground-subtlest"
               >
                 {children}
               </div>

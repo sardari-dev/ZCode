@@ -116,7 +116,7 @@ export function ArchiveGroupCard({
                   className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap"
                 >
                   <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-                    <p className="truncate text-ui-base font-medium" title={task.title}>
+                    <p dir="auto" className="truncate text-start text-ui-base font-medium" title={task.title}>
                       {task.title}
                     </p>
                     <time

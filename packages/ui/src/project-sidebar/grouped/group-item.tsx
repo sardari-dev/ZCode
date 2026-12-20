@@ -601,7 +601,8 @@ export function GroupItem({
                     data-testid="task-group-title-input"
                     ref={titleInputRef}
                     autoFocus
-                    className="w-full min-w-0 truncate rounded-sm border-0 bg-transparent px-1 py-0 text-left text-ui-base leading-normal text-foreground outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-input-border-focused"
+                    dir="auto"
+                    className="w-full min-w-0 truncate rounded-sm border-0 bg-transparent px-1 py-0 text-start text-ui-base leading-normal text-foreground outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-input-border-focused"
                     value={renameDraft}
                     onBlur={handleRenameBlur}
                     onChange={(event) => setRenameDraft(event.target.value)}
@@ -627,6 +628,7 @@ export function GroupItem({
                 <SidebarNativeTooltip>
                   <button
                     type="button"
+                    dir="auto"
                     className={TASK_GROUP_TITLE_CLASS}
                     title={displayTitle}
                     aria-label={displayTitle}

@@ -181,7 +181,7 @@ export function ProjectManagementListRow({
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
-            <span className="min-w-0 truncate text-ui-base font-medium" title={project.name}>
+            <span dir="auto" className="min-w-0 truncate text-start text-ui-base font-medium" title={project.name}>
               {project.name}
             </span>
             {project.pinned ? (

@@ -117,6 +117,7 @@ import type { Theme } from "@/useTheme.js";
 import { useResolvedTheme } from "@/useTheme.js";
 import { createZCodeFileCitationRemarkPlugin } from "@/lib/zcodeFileCitationRemarkPlugin.js";
 import { windowsFileLinkEscapeRemarkPlugin } from "@/lib/windowsFileLinkEscapeRemarkPlugin.js";
+import { rehypeBidiAutoPlugin } from "@/lib/rehypeBidiAuto.js";
 import { projectZCodeFileCitations } from "@/lib/zcodeFileCitation.js";
 import { rewriteMarkdownArtifactImageSources } from "@zcode/shared";
 
@@ -857,6 +858,7 @@ function rewriteLocalFileMarkdownTargetsRehypePlugin() {
 const messageRehypePlugins: PluggableList = [
   rewriteLocalFileMarkdownTargetsRehypePlugin,
   ...Object.values(defaultRehypePlugins),
+  rehypeBidiAutoPlugin,
 ];
 
 /* 逐字 / 逐词浮现。设计与历史教训见 docs/streaming-markdown-reveal.md。
@@ -1658,7 +1660,7 @@ const MessageFileLinkButton = forwardRef<HTMLButtonElement, MessageFileLinkButto
         onClick={onOpen}
         {...props}
       >
-        <FileDisplayIcon src={fileIconSrc} size={16} className="ml-0.5 shrink-0 self-center" />
+        <FileDisplayIcon src={fileIconSrc} size={16} className="ms-0.5 shrink-0 self-center" />
         <span className="min-w-0 self-baseline truncate">{children}</span>
       </button>
     );
@@ -2032,7 +2034,7 @@ export const MessageResponse = memo(
       [renderZCodeFileCitations, workspaceHomePath, workspacePath],
     );
     const responseClassName = cn(
-      "size-full text-ui-base leading-[1.75] tracking-wide [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+      "zcode-markdown size-full text-ui-base leading-[1.75] tracking-wide [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
       className,
     );
     const fallbackClassName = cn(responseClassName, "whitespace-pre-wrap break-words");
@@ -2217,6 +2219,7 @@ export const MessageResponse = memo(
           if (!isBlockCode) {
             return (
               <code
+                dir="auto"
                 className={cn(
                   "rounded-md bg-markdown-inline-code/50 mx-0.5 px-1.5 py-0.5 font-mono text-ui-sm",
                   codeClassName,
@@ -2244,7 +2247,7 @@ export const MessageResponse = memo(
               wrapLongLines={wrapLongLines}
             >
               <CodeBlockHeader
-                className="pl-3 pr-2 pt-2"
+                className="ps-3 pe-2 pt-2"
                 language={language}
                 showWrapButton={!forceCodeWrap}
               />

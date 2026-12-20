@@ -64,6 +64,7 @@ import {
   type HighspeedShareMetrics,
 } from "@/highspeed/highspeedTurnStore.js";
 import type { AssistantPreviewCard } from "@/lib/assistantPreviewCards.js";
+import { getTextDirectionProps } from "@/lib/bidi.js";
 import { useAssistantCodeCommentFeatureEnabled } from "@/AssistantCodeCommentFeatureProvider.js";
 import {
   buildAssistantCodeCommentCards,
@@ -1172,7 +1173,8 @@ function ConversationBackgroundResultWork({
         <div className="flex w-full">
           <div
             data-testid={testId(TID_CHAT_BACKGROUND_RESULT_TITLE, unit.key)}
-            className="min-w-0 whitespace-pre-wrap break-words text-left text-ui-base text-[var(--color-foreground-subtle)]"
+            {...getTextDirectionProps(title)}
+            className="min-w-0 whitespace-pre-wrap break-words text-start text-ui-base text-[var(--color-foreground-subtle)]"
           >
             {title}
           </div>

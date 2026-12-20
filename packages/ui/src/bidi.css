@@ -1,0 +1,109 @@
+/*
+ * Persian / RTL support.
+ *
+ * Vazirmatn is registered through unicode-range so it only takes over Arabic/Persian
+ * glyphs; Latin text keeps the existing system UI font. This mirrors the existing
+ * "ZCode Han" font-pairing pattern used for Japanese in styles.css.
+ */
+@font-face {
+  font-family: "ZCode Persian";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C;
+}
+
+@font-face {
+  font-family: "ZCode Persian";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/Vazirmatn-Medium.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C;
+}
+
+@font-face {
+  font-family: "ZCode Persian";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/Vazirmatn-SemiBold.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C;
+}
+
+@font-face {
+  font-family: "ZCode Persian";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C;
+}
+
+/* Markdown blocks: dir is set per block by rehypeBidiAutoPlugin. Keep alignment logical. */
+.zcode-markdown {
+  text-align: start;
+}
+
+.zcode-markdown p,
+.zcode-markdown h1,
+.zcode-markdown h2,
+.zcode-markdown h3,
+.zcode-markdown h4,
+.zcode-markdown h5,
+.zcode-markdown h6,
+.zcode-markdown li,
+.zcode-markdown blockquote,
+.zcode-markdown td,
+.zcode-markdown th {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+/* Inline code is a self-contained LTR/RTL unit; never let its punctuation leak into
+ * the surrounding Persian sentence. `dir="auto"` is set by the inline code renderer. */
+.zcode-markdown code:not([data-block]) {
+  unicode-bidi: isolate;
+}
+
+/* Code blocks, file previews and diagrams stay LTR even inside a Persian reply. */
+[data-zcode-code-block],
+[data-zcode-code-viewer] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+[data-zcode-code-block] pre,
+[data-zcode-code-block] code {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+/* Tables: the table itself receives dir from rehypeBidiAutoPlugin, so column order
+ * flips for Persian tables. Cell content is independently auto-directed. */
+.zcode-markdown table th,
+.zcode-markdown table td {
+  text-align: start;
+}
+
+/* User bubbles and reasoning text carry their computed dir; keep alignment logical. */
+[data-v4-user-input-bubble] {
+  text-align: start;
+}
+
+[data-v4-user-input-collapsible-content] {
+  overflow-wrap: break-word;
+}
+
+/* Keep inline mention chips and file links as isolated units inside Persian text. */
+[data-v4-user-input-bubble] [data-mention-id],
+[data-v4-user-input-bubble] a {
+  unicode-bidi: isolate;
+}

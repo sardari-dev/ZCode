@@ -144,6 +144,8 @@ const DEFAULT_CODE_COMMENT_LABELS: CodeCommentLabels = {
 };
 
 const CODE_VIEWER_UNSAFE_CSS = [
+  ":host{direction:ltr;text-align:left;unicode-bidi:isolate;}",
+  "pre,code{direction:ltr;text-align:left;unicode-bidi:isolate;}",
   "[data-gutter-utility-slot]{left:auto;right:4px;justify-content:flex-end;align-items:center;}",
   "[data-utility-button]{margin-left:0;margin-right:0;}",
   "@media (hover:hover) and (pointer:fine){",
@@ -866,10 +868,12 @@ export function CodeViewer({
   return (
     <div
       ref={assignCodeViewerScrollContainerRef}
+      {...props}
+      dir="ltr"
+      data-zcode-code-viewer=""
       className={cn("h-full w-full overflow-auto", className)}
       data-language={language}
       style={viewerStyle}
-      {...props}
     >
       {topCommentNotice ? (
         <div data-code-review-target-warning className="px-3 pt-3 text-ui-sm text-warning">

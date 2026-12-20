@@ -86,6 +86,7 @@ import {
 import { WorkflowRetuneRow } from "@/ToolCallBlocks/renderers/WorkflowRetuneRow.js";
 import { workflowRunDefaultConcurrency } from "@/components/workflow-timeline/workflowRunSettings.js";
 import { isAmendWorkflowToolCall, isFillWorkflowHoleToolCall } from "@/lib/workflowToolNames.js";
+import { getTextDirectionProps } from "@/lib/bidi.js";
 import {
   readWorkflowHoleTarget,
   workflowFillCounts,
@@ -1661,7 +1662,12 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
       {/* Bugfix：MessageResponse 只消费自身声明的 props，不会把 data-* 透传到真实 DOM，
           导致 assistant 正文虽然在 JSX 上标了 selectable，框选逻辑却永远找不到该区域。
           selectable 语义必须放在稳定的 DOM 包装层上，完成态和 streaming 共用同一路径。 */}
-      <div ref={textElement} data-conversation-selectable="true" className="w-full text-ui-base">
+      <div
+        ref={textElement}
+        data-conversation-selectable="true"
+        {...getTextDirectionProps(visibleText)}
+        className="w-full text-start text-ui-base"
+      >
         <GenUiMessageResponse
           completed={row.state === "complete"}
           messageKey={`${row.rowId}:${row.entityId ?? ""}`}
@@ -1763,7 +1769,7 @@ const ReasoningRowView = memo(function ReasoningRowView({
       >
         {/* Bug 原因：附件重构合并时误丢了 streamingText 接线，导致摘要组件仍在但永远收到空文本。 */}
         <ReasoningTrigger streamingText={row.text} />
-        <div data-conversation-selectable="true">
+        <div data-conversation-selectable="true" {...getTextDirectionProps(row.text)}>
           <ReasoningContent variant={contentVariant}>{row.text}</ReasoningContent>
         </div>
       </Reasoning>

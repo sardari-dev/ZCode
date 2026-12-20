@@ -153,17 +153,19 @@ export const CodeBlockContainer = ({
   ...props
 }: HTMLAttributes<HTMLDivElement> & { language: string }) => (
   <div
+    {...props}
+    dir="ltr"
+    data-zcode-code-block=""
+    data-language={language}
     className={cn(
       "group relative w-full overflow-hidden rounded-xl bg-background text-foreground",
       className,
     )}
-    data-language={language}
     style={{
       containIntrinsicSize: "auto 200px",
       contentVisibility: "auto",
       ...style,
     }}
-    {...props}
   />
 );
 

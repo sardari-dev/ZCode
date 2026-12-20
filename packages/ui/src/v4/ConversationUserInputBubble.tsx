@@ -1,5 +1,6 @@
 import type { ImageFilePreviewContext } from "@/hooks/useImageFilePreview.js";
 import type { ChannelContentPart } from "@zcode/shared";
+import { getTextDirectionProps } from "@/lib/bidi.js";
 import { ChannelMentionContent } from "@/v4/ChannelMentionContent.js";
 import { ConversationUserInputEpilogue } from "@/v4/ConversationUserInputEpilogue.js";
 import { ConversationUserInputBody } from "@/v4/ConversationUserInputBody.js";
@@ -27,7 +28,8 @@ export function ConversationUserInputBubble({
   return (
     <div
       data-v4-user-input-bubble="true"
-      className="flex max-w-full flex-col gap-2 rounded-xl rounded-tr-xs border border-border bg-surface px-4 py-3 text-ui-base text-foreground @min-[624px]/conversation:max-w-xl"
+      {...getTextDirectionProps(text)}
+      className="flex max-w-full flex-col gap-2 rounded-xl rounded-tr-xs border border-border bg-surface px-4 py-3 text-start text-ui-base text-foreground @min-[624px]/conversation:max-w-xl"
     >
       {text.trim() ? (
         <ConversationUserInputBody contentText={text} rowId={rowId}>

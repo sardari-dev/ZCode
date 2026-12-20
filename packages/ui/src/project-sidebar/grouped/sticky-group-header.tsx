@@ -154,7 +154,8 @@ export function StickyGroupHeader({
             <div className="flex min-w-0 flex-1 items-center gap-1">
               <SidebarNativeTooltip>
                 <span
-                  className="min-w-0 max-w-full truncate rounded-sm px-1 text-left text-foreground"
+                  dir="auto"
+                  className="min-w-0 max-w-full truncate rounded-sm px-1 text-start text-foreground"
                   title={displayTitle}
                 >
                   {displayTitle}

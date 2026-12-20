@@ -735,6 +735,49 @@ export function MarkdownTable({ className, children, node: _node, ...props }: Ma
     latestMeasureEdgeShadowStateRef.current = measureEdgeShadowState;
   });
 
+  // Persian tables are laid out RTL (`dir="rtl"` from rehypeBidiAutoPlugin) inside the
+  // LTR scroll viewport, so start scrolled to the right edge where the first column lives.
+  // The viewport itself stays LTR, which keeps all scrollLeft math below unchanged.
+  const tableDirection = props.dir;
+  const rtlInitialScrollDoneRef = useRef(false);
+  useEffect(() => {
+    if (tableDirection !== "rtl") {
+      rtlInitialScrollDoneRef.current = false;
+      return;
+    }
+    if (rtlInitialScrollDoneRef.current) return;
+
+    let attempts = 0;
+    let rafId = 0;
+    const tryScrollToStart = () => {
+      const viewport = scrollViewportRef.current;
+      if (!viewport) return;
+      const virtualScrollMax = resolveVirtualScrollMax(viewport);
+      if (virtualScrollMax > 1) {
+        if (viewport.scrollLeft < 1) {
+          commitVirtualScrollLeft(virtualScrollMax);
+          measureViewportMaxWidth();
+          latestMeasureEdgeShadowStateRef.current();
+        }
+        rtlInitialScrollDoneRef.current = true;
+        return;
+      }
+      attempts += 1;
+      if (attempts < 30) {
+        rafId = requestAnimationFrame(tryScrollToStart);
+      } else {
+        rtlInitialScrollDoneRef.current = true;
+      }
+    };
+    rafId = requestAnimationFrame(tryScrollToStart);
+    return () => cancelAnimationFrame(rafId);
+  }, [
+    tableDirection,
+    commitVirtualScrollLeft,
+    measureViewportMaxWidth,
+    resolveVirtualScrollMax,
+  ]);
+
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const root = resolveMarkdownTableRoot(frame, rootRef.current);
@@ -1432,7 +1475,7 @@ export function MarkdownTableHead({ className, node: _node, ...props }: Markdown
   return (
     <th
       className={cn(
-        "border-border border-b px-3 py-2 text-left font-normal text-foreground-subtlest min-w-16 max-w-md whitespace-normal break-words",
+        "border-border border-b px-3 py-2 text-start font-normal text-foreground-subtlest min-w-16 max-w-md whitespace-normal break-words",
         className,
       )}
       {...props}
@@ -1446,7 +1489,7 @@ export function MarkdownTableCell({ className, node: _node, ...props }: Markdown
   return (
     <td
       className={cn(
-        "border-border border-b px-3 py-2 text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
+        "border-border border-b px-3 py-2 text-start text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
         className,
       )}
       {...props}

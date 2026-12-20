@@ -52,6 +52,7 @@ import type { ModelSelectionView } from "@zcode/services";
 import { resolveProviderLabel } from "@/lib/registryProviderView.js";
 import { formatModelChangeLabel } from "@/v4/composer/modelTriggerDisplay.js";
 import { MessageResponse, type MessageFileLinkTarget } from "@/components/ai-elements/message.js";
+import { getTextDirectionProps } from "@/lib/bidi.js";
 import {
   Reasoning,
   ReasoningContent,
@@ -229,7 +230,7 @@ function MarkerDividerRow({
         data-source-command-id={markerSourceCommandId}
         data-testid={testId(TID_V4_ROW, String(rowId))}
         onClick={onClick}
-        className={`group/marker ${rowClassName} text-left transition-colors hover:text-[var(--color-foreground)]`}
+        className={`group/marker ${rowClassName} text-start transition-colors hover:text-[var(--color-foreground)]`}
       >
         {inner}
       </button>
@@ -538,7 +539,8 @@ function UserInputPresentation({
       ) : null}
       <div
         data-v4-user-input-bubble="true"
-        className="flex max-w-full flex-col gap-2 rounded-xl rounded-tr-xs border border-border bg-surface px-4 py-3 text-ui-base text-foreground @min-[624px]/conversation:max-w-xl"
+        {...getTextDirectionProps(row.text)}
+        className="flex max-w-full flex-col gap-2 rounded-xl rounded-tr-xs border border-border bg-surface px-4 py-3 text-start text-ui-base text-foreground @min-[624px]/conversation:max-w-xl"
       >
         <ConversationUserInputBody contentText={row.text} rowId={row.rowId}>
           <ConversationUserInputContent
@@ -570,7 +572,11 @@ const AssistantTextPresentation = memo(function AssistantTextPresentation({
   );
   return (
     <div data-conversation-share-row-kind="assistantText" className="group/assistant-row">
-      <div data-conversation-selectable="true" className="w-full text-ui-base">
+      <div
+        data-conversation-selectable="true"
+        {...getTextDirectionProps(markdown)}
+        className="w-full text-start text-ui-base"
+      >
         <MessageResponse
           streaming={false}
           theme={theme}

@@ -194,8 +194,9 @@ export function TaskTitleOverflowText({
   return (
     <Component
       ref={textRef}
+      dir="auto"
       className={cn(
-        "min-w-0 flex-1 overflow-hidden whitespace-nowrap",
+        "min-w-0 flex-1 overflow-hidden whitespace-nowrap text-start",
         isOverflowing && overflowFadeClassName,
         isOverflowing && "task-title-marquee",
         className,
