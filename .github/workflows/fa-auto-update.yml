@@ -243,6 +243,10 @@ jobs:
               --title "ZCode ${VERSION} (Persian RTL)" \
               --notes "Auto-built from upstream zai-org/ZCode plus the Persian/RTL commits on fa-rtl."
           fi
+          # Keep a single rolling release on the Releases page so downloads stay clean.
+          for OLD_TAG in $(gh release list --repo "$REPO" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v[0-9].*-fa[0-9]+$' | grep -vx "$TAG"); do
+            gh release delete "$OLD_TAG" --yes --cleanup-tag --repo "$REPO" || true
+          done
 
       - name: Commit version bump and push branch
         run: |

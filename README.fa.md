@@ -8,7 +8,7 @@
 [![Auto Update](https://github.com/sardari-dev/ZCode/actions/workflows/fa-auto-update.yml/badge.svg)](https://github.com/sardari-dev/ZCode/actions/workflows/fa-auto-update.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-[دانلود نسخه جدید](https://github.com/sardari-dev/ZCode/releases/latest) · [مستندات انگلیسی ZCode](README.en.md) · [مخزن اصلی](https://github.com/zai-org/ZCode)
+[دانلود نسخه جدید](https://github.com/sardari-dev/ZCode/releases/latest) · [English README](README.md) · [مخزن اصلی](https://github.com/zai-org/ZCode)
 
 </div>
 
@@ -29,9 +29,11 @@ ZCode یک ایجنت کدنویسی قدرتمند است، اما رابط ک�
 
 ## تصاویر
 
-| چت راست‌چین و لیست‌های فارسی | کامنت فارسی داخل کد |
-| --- | --- |
-| ![چت راست‌چین](docs/fa/screenshots/chat-rtl.png) | ![کامنت فارسی داخل کد](docs/fa/screenshots/code-comment-rtl.png) |
+<p align="center">
+  <img src="docs/fa/screenshots/demo-chat.png" alt="نمایش نمونه چت راست‌چین، جدول و کامنت فارسی در کد" width="900" />
+  <br/>
+  <sub>نمایش نمونه از چت راست‌چین، جدول RTL و کامنت فارسی داخل کد (محتوای نمایشی).</sub>
+</p>
 
 <p align="center">
   <img src="docs/fa/screenshots/update-button.png" alt="دکمه آپدیت داخل برنامه" width="720" />
