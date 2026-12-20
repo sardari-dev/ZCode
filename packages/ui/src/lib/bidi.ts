@@ -39,7 +39,10 @@ function countMatches(text: string, pattern: RegExp): number {
  * Detect the base direction of a piece of natural-language text.
  * Returns null when the text has no strong characters (numbers, punctuation, emoji).
  */
-export function detectTextDirection(text: string): TextDirection | null {
+export function detectTextDirection(
+  text: string,
+  options: { persianBias?: boolean } = {},
+): TextDirection | null {
   if (!text) return null;
   const sample = stripBidiNeutralContent(text);
   const persianLetters = countMatches(sample, PERSIAN_LETTER_GLOBAL);
@@ -48,20 +51,29 @@ export function detectTextDirection(text: string): TextDirection | null {
   if (persianLetters === 0) return "ltr";
   if (latinLetters === 0) return "rtl";
 
+  // Structured content (table headers) should follow Persian whenever Persian is a
+  // meaningful share of the text, even if a header contains an English column name.
+  if (options.persianBias) {
+    return persianLetters * 2 >= latinLetters ? "rtl" : "ltr";
+  }
+
   const persianWords = countMatches(sample, PERSIAN_WORD_GLOBAL);
   const latinWords = countMatches(sample, LATIN_WORD_GLOBAL);
   // Weight words as well as letters: a Persian sentence with several Latin technical
   // terms still reads RTL, while an English sentence quoting one Persian word stays LTR.
   const persianWeight = persianLetters + persianWords * 3;
   const latinWeight = latinLetters + latinWords * 3;
-  if (persianWeight !== latinWeight) {
-    return persianWeight > latinWeight ? "rtl" : "ltr";
-  }
 
-  // Tie: first strong character wins (same rule as HTML dir="auto").
+  // If the line opens in Persian, keep it RTL unless Latin text overwhelmingly dominates
+  // (for example "توضیح: Z.ai's coding agent harness (نسخه دسکتاپ Electron...)").
   const firstStrong = FIRST_STRONG_GLOBAL.exec(sample);
-  if (firstStrong && PERSIAN_LETTER_TEST.test(firstStrong[0])) return "rtl";
-  return "ltr";
+  const startsPersian = Boolean(firstStrong && PERSIAN_LETTER_TEST.test(firstStrong[0]));
+  if (startsPersian) {
+    return persianWeight * 2 >= latinWeight ? "rtl" : "ltr";
+  }
+  // A line that opens in Latin only flips to RTL when Persian clearly dominates
+  // (for example "API این است").
+  return persianWeight >= latinWeight * 1.25 ? "rtl" : "ltr";
 }
 
 /**

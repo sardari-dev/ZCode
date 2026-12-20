@@ -622,7 +622,7 @@ export function WorkspaceHeaderTitleSection({
           )}
           title={activeTaskTitle}
         >
-          <span className="min-w-0 truncate">{activeTaskTitle}</span>
+          <span dir="auto" className="min-w-0 truncate text-start">{activeTaskTitle}</span>
           {/* {activeTaskChangeSummary ? (
           <>
             {activeTaskChangeSummary.added > 0 ? (

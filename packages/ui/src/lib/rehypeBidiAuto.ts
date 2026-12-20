@@ -61,23 +61,44 @@ function collectText(node: HastNode, skipNestedBlocks: boolean): string {
   return (node.children ?? []).map((child) => collectText(child, skipNestedBlocks)).join(" ");
 }
 
+/** Table direction follows its header row (natural language), not code-heavy cells. */
+function collectTableHeaderText(table: HastNode): string {
+  const findFirstRow = (node: HastNode): HastNode | null => {
+    for (const child of node.children ?? []) {
+      if (child.type !== "element") continue;
+      if (child.tagName === "tr") return child;
+      const nested = findFirstRow(child);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  const headerRow = findFirstRow(table);
+  return headerRow ? collectText(headerRow, false) : collectText(table, false);
+}
+
 export const rehypeBidiAutoPlugin: Plugin = function rehypeBidiAutoPlugin() {
   return (tree: unknown) => {
     const visit = (node: HastNode) => {
-      if (node.type !== "element" || !node.tagName) return;
-      const tagName = node.tagName;
-      if (SKIP_TEXT_TAGS.has(tagName)) return;
+      if (node.type === "element" && node.tagName) {
+        const tagName = node.tagName;
+        if (SKIP_TEXT_TAGS.has(tagName)) return;
 
-      if (BLOCK_TAGS.has(tagName)) {
-        const skipNestedBlocks = tagName === "li" || tagName === "td" || tagName === "th";
-        const text = collectText(node, skipNestedBlocks);
-        const direction = detectTextDirection(text);
-        if (direction) {
-          node.properties = {
-            ...node.properties,
-            dir: direction,
-            ...(direction === "rtl" ? { lang: "fa" } : {}),
-          };
+        if (BLOCK_TAGS.has(tagName)) {
+          const skipNestedBlocks = tagName === "li" || tagName === "td" || tagName === "th";
+          const text =
+            tagName === "table"
+              ? collectTableHeaderText(node)
+              : collectText(node, skipNestedBlocks);
+          const direction = detectTextDirection(text, {
+            persianBias: tagName === "table",
+          });
+          if (direction) {
+            node.properties = {
+              ...node.properties,
+              dir: direction,
+              ...(direction === "rtl" ? { lang: "fa" } : {}),
+            };
+          }
         }
       }
 

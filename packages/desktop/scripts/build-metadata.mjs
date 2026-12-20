@@ -82,9 +82,14 @@ function resolveCommitId() {
 export function collectBuildMetadata() {
   const rootPackageJson = readJson(resolve(workspaceDir, "package.json"));
   const desktopPackageJson = readJson(resolve(desktopDir, "package.json"));
+  // Persian/RTL fork: the build script can choose a Debian-friendly version
+  // (for example 4.2.2-fa1) without committing a package.json change that would
+  // conflict with upstream version bumps during rebase.
+  const versionOverride = process.env.ZCODE_FA_VERSION?.trim();
+  const appVersion = normalizeVersion(versionOverride || rootPackageJson.version);
 
   return {
-    appVersion: normalizeVersion(rootPackageJson.version),
+    appVersion,
     minCompatibleVersion: normalizeVersion(
       rootPackageJson.zcodeCompatibility?.minCompatibleVersion ?? rootPackageJson.version,
     ),
