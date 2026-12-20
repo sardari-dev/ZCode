@@ -30,5 +30,6 @@ jobs:
           Write-Host "=== VS dirs ==="
           Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
           Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-          Write-Host "=== try configure ==="
-          cmake -S scripts/windows-runtime-host -B "$env:TEMP\zrh-diag" -G "Visual Studio 17 2022" -A x64 2>&1 | Out-String
+          Write-Host "=== try configure VS 18 2026 ==="
+          cmake --help | Select-String -Pattern "Visual Studio" | Select-Object -First 10 | Out-String
+          cmake -S scripts/windows-runtime-host -B "$env:TEMP\zrh-diag18" -G "Visual Studio 18 2026" -A x64 2>&1 | Out-String
