@@ -265,18 +265,21 @@ export function TaskGroupedView({
     if (command) void move(command);
   };
   const archiveTasks = async (selectedTasks: ProjectTask[]): Promise<boolean> => {
-    for (const task of selectedTasks) {
-      await mutateProjectTask(
-        { service, controller },
-        task,
-        { kind: "archive", archived: true },
-        getTaskRemoteSessionId(task),
-      );
-      useZCodeSessionStore
-        .getState()
-        .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
+    try {
+      for (const task of selectedTasks) {
+        await mutateProjectTask(
+          { service, controller },
+          task,
+          { kind: "archive", archived: true },
+          getTaskRemoteSessionId(task),
+        );
+        useZCodeSessionStore
+          .getState()
+          .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
+      }
+    } finally {
+      await refresh();
     }
-    await refresh();
     return true;
   };
   const deleteTasks = async (selectedTasks: ProjectTask[]): Promise<boolean> => {
@@ -348,18 +351,21 @@ export function TaskGroupedView({
     groupId: string | null,
   ): Promise<boolean> => {
     let currentView = authoritativeView;
-    for (const task of selectedTasks) {
-      const nextView = moveTaskByMenu(currentView, task, groupId);
-      const command = groupedMoveCommand(currentView, nextView, {
-        type: "task",
-        task: groupTaskRef(task),
-      });
-      if (command) {
-        await organization.move(command);
+    try {
+      for (const task of selectedTasks) {
+        const nextView = moveTaskByMenu(currentView, task, groupId);
+        const command = groupedMoveCommand(currentView, nextView, {
+          type: "task",
+          task: groupTaskRef(task),
+        });
+        if (command) {
+          await organization.move(command);
+        }
+        currentView = nextView;
       }
-      currentView = nextView;
+    } finally {
+      await organization.refresh();
     }
-    await organization.refresh();
     return true;
   };
   const updateColor = (id: string, color: TaskGroupColor) =>
@@ -449,7 +455,10 @@ export function TaskGroupedView({
         toast(
           intl.formatMessage(
             { id: "taskList.exportChatSucceeded" },
-            { format: format.toUpperCase(), path: result.path ?? title },
+            {
+              format: intl.formatMessage({ id: `taskList.exportChat.${format}` }),
+              path: result.path ?? title,
+            },
           ),
         );
       }, "taskList.exportChatFailed"),

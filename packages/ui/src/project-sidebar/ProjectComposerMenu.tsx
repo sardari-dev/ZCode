@@ -27,6 +27,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useRemoteConnectionEntryVisibility } from "@/hooks/useRemoteConnectionEntryVisibility.js";
 import { cn } from "@/components/lib/utils.js";
 import { logger } from "@/logger.js";
+import { matchesAllSearchTokens } from "@/lib/searchNormalize.js";
 import { buildServerRemoteWorkspaceIdentity } from "@zcode/shared";
 import {
   TID_COMPOSER_PROJECT_DETACH,
@@ -273,17 +274,20 @@ export function ProjectComposerMenu({
     allowConversationWorkspaceDetach &&
     !isConversationWorkspace;
   const visibleProjects = useMemo(() => {
-    const query = workspaceSearchQuery.trim().toLowerCase();
+    const query = workspaceSearchQuery.trim();
     return projects.filter((project) =>
-      [
-        project.name,
-        deviceNames?.get(projectSourceServerId(project) ?? "") ||
-          (() => {
-            const host = directory.hosts.find((host) => host.id === project.hostId);
-            return host ? remoteHostLabel(host) : "";
-          })(),
-        ...project.roots.map((root) => root.rootPath),
-      ].some((text) => text.toLowerCase().includes(query)),
+      matchesAllSearchTokens(
+        [
+          project.name,
+          deviceNames?.get(projectSourceServerId(project) ?? "") ||
+            (() => {
+              const host = directory.hosts.find((host) => host.id === project.hostId);
+              return host ? remoteHostLabel(host) : "";
+            })(),
+          ...project.roots.map((root) => root.rootPath),
+        ].join(" "),
+        query,
+      ),
     );
   }, [projects, workspaceSearchQuery, deviceNames, directory.hosts]);
   const currentWorkspaceTitle =

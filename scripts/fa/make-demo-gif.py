@@ -116,7 +116,7 @@ def main() -> None:
             "RTL tables and isolated Persian comments inside LTR code",
             1,
             3,
-            crop=(590, 100, 1570, 600),
+            crop=(600, 132, 1560, 596),
         ),
         build_slide(
             update,

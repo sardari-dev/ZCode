@@ -6,6 +6,7 @@ import type {
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import { matchesAllSearchTokens } from "@/lib/searchNormalize.js";
 
 const DAY = 86_400_000;
 /** 空项目创建后的宽限期：刚建的项目还没来得及开会话，不算不再使用。 */
@@ -100,7 +101,7 @@ export function selectProjectManagementRows(
   rows: readonly ProjectManagementRow[],
   options: { query: string; filter: ProjectManagementFilter; sort: ProjectManagementSort },
 ): ProjectManagementRow[] {
-  const query = options.query.trim().toLowerCase();
+  const query = options.query.trim();
   const byName = (left: ProjectManagementRow, right: ProjectManagementRow) =>
     left.project.name.localeCompare(right.project.name) || left.key.localeCompare(right.key);
   return rows
@@ -108,8 +109,9 @@ export function selectProjectManagementRows(
     .filter(
       (row) =>
         !query ||
-        [row.project.name, row.deviceLabel ?? "", ...row.project.roots.map((r) => r.rootPath)].some(
-          (text) => text.toLowerCase().includes(query),
+        matchesAllSearchTokens(
+          [row.project.name, row.deviceLabel ?? "", ...row.project.roots.map((r) => r.rootPath)].join(" "),
+          query,
         ),
     )
     .sort((left, right) => {

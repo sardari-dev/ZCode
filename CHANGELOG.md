@@ -2,14 +2,14 @@
 
 All notable changes to the ZCode Persian/RTL fork. The fork tracks upstream [zai-org/ZCode](https://github.com/zai-org/ZCode) and publishes rolling releases as `v<version>-fa1`.
 
-## [Unreleased]
+## [4.2.9-fa1] — 2026-12-21
 
 ### Added
 
 - **Bulk chat manager:** select multiple chats in the sidebar toolbar to archive, delete, or move them to a group in one action, with search and select-all.
 - **Chat export:** export a conversation to Markdown (`.md`), JSON (`.json`), or PDF (`.pdf`) from the chat context menu. PDF output keeps Persian text RTL and code blocks LTR.
 - **Backup & Restore:** new Settings → *Backup & Restore* section (desktop). Creates a portable `.zip` of chats, sessions, projects, provider settings, and memories; restoring stages the backup and applies it automatically on the next launch. Works across Linux and Windows.
-- **Global search normalization:** task search, command-center history, archive filter, task-find, and the task-index SQL now match Arabic/Persian letter variants (`ي`/`ی`, `ك`/`ک`, `ة`/`ه`), ZWNJ/space differences, diacritics, and Persian/Arabic digits.
+- **Global search normalization:** task search, command-center history, archive filter, task-find, project management, composer project picker, and the task-index SQL now match Arabic/Persian letter variants (`ي`/`ی`, `ك`/`ک`, `ة`/`ه`), ZWNJ/space differences, diacritics, and Persian/Arabic digits.
 - **Jalali calendar:** message timestamps, sidebar task dates, archive dates, and automation next-run dates can be displayed in the Jalali (Solar Hijri) calendar.
 - **Persian digits:** optionally display dates, relative times, and schedule numbers with Persian digits (`۰–۹`).
 - **Persian typography and themes:** choose Vazirmatn (bundled) or the system font, and use two new themes — *Warm Sepia* and *Midnight Blue* — alongside the existing light/dark/system modes.
@@ -28,6 +28,12 @@ All notable changes to the ZCode Persian/RTL fork. The fork tracks upstream [zai
 
 - Project deletion no longer happens immediately on a single click.
 - Persian search queries match content stored with Arabic letter forms or without ZWNJ.
+
+## [4.2.8-fa1] — 2026-12-21
+
+### Added
+
+- First release shipping the Persian reading preferences (Jalali calendar, Persian digits, Vazirmatn/system font, Warm Sepia and Midnight Blue themes), bulk chat manager, Markdown/JSON/PDF chat export, backup & restore settings, normalized chat/command search, Persian command-palette keywords, project delete confirmation, tests/CI, demo GIF, and community documentation.
 
 ## [4.2.7-fa1] — 2026-12-20
 
