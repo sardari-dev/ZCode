@@ -1,5 +1,10 @@
 import { useCallback, useContext, useMemo } from "react";
-import { mutateProjectTask, type ProjectTaskMutation } from "@/project-sidebar/task-mutation.js";
+import {
+  mutateProjectTask,
+  permanentlyDeleteProjectTask,
+  previewProjectTaskDeletions,
+  type ProjectTaskMutation,
+} from "@/project-sidebar/task-mutation.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -8,6 +13,9 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
+import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
+import { exportTaskConversation, type ChatExportFormat } from "@/lib/chatExport.js";
 
 /** UI 命令适配：复用原 Host 入口，成功后仅处理本窗口展示，不保存会话事实。 */
 export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<void>) {
@@ -15,7 +23,9 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
     useBaseWorkspaceServices();
   const { onPin } = useContext(ProjectTaskListContext);
   const removeTaskState = useZCodeSessionStore((state) => state.removeTaskState);
-  const { intl } = useZCodeIntl();
+  const { intl, locale } = useZCodeIntl();
+  const confirm = useConfirmDialog();
+  const platform = useOptionalPlatform();
   const remoteSessionId = useResolvedRemoteWorkspaceSessionId(
     task.workspacePath,
     undefined,
@@ -96,5 +106,100 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
     },
     [mutate, refresh, task.unreadAt, report],
   );
-  return { remoteSessionId, rename, pin, archive, unread };
+  const removeTask = useCallback(async () => {
+    const title = task.title?.trim() || intl.formatMessage({ id: "taskList.untitled" });
+    const confirmed = await confirm({
+      intent: "task-list-delete-chat",
+      title: intl.formatMessage({ id: "taskList.deleteChatTitle" }, { title }),
+      description: intl.formatMessage({ id: "taskList.deleteChatDescription" }),
+      confirmLabel: intl.formatMessage({ id: "taskList.deleteChatConfirm" }),
+      confirmVariant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
+      // Permanent deletion only works on archived sessions.
+      await mutate({ kind: "archive", archived: true });
+      const archivedTask = { ...task, archived: true };
+      const { results } = await previewProjectTaskDeletions(
+        { service, controller },
+        [{ task: archivedTask, remoteSessionId }],
+      );
+      const preview = results[0];
+      if (!preview || !("preview" in preview) || preview.preview.blockedReason) {
+        throw new Error(
+          preview && "preview" in preview
+            ? preview.preview.blockedReason
+            : "delete preview failed",
+        );
+      }
+      const deletion = await permanentlyDeleteProjectTask(
+        { service, controller },
+        archivedTask,
+        preview.preview.revision,
+        crypto.randomUUID(),
+        remoteSessionId,
+      );
+      if (deletion.status !== "deleted") {
+        throw new Error(deletion.status === "blocked" ? "blocked" : "incomplete");
+      }
+      for (const sessionId of deletion.sessionIds) {
+        removeTaskState(task.workspacePath, sessionId, task.workspaceIdentity);
+      }
+      await refresh();
+      toast(intl.formatMessage({ id: "taskList.deleteChatSucceeded" }));
+    } catch (error) {
+      report("deleteChat", error);
+    }
+  }, [
+    confirm,
+    intl,
+    task,
+    mutate,
+    service,
+    controller,
+    remoteSessionId,
+    removeTaskState,
+    refresh,
+    report,
+  ]);
+
+  const exportChat = useCallback(
+    async (format: ChatExportFormat) => {
+      const title = task.title?.trim() || intl.formatMessage({ id: "taskList.untitled" });
+      try {
+        if (!platform?.saveFile) {
+          throw new Error("export-unavailable");
+        }
+        const result = await exportTaskConversation({
+          platform,
+          service,
+          task: {
+            taskId: task.taskId,
+            title,
+            workspacePath: task.workspacePath,
+            ...(task.workspaceIdentity ? { workspaceIdentity: task.workspaceIdentity } : {}),
+          },
+          format,
+          locale,
+        });
+        if (result.status === "canceled") return;
+        if (result.status === "failed") throw new Error(result.error);
+        toast(
+          intl.formatMessage(
+            { id: "taskList.exportChatSucceeded" },
+            {
+              format: intl.formatMessage({ id: `taskList.exportChat.${format}` }),
+              path: result.path ?? title,
+            },
+          ),
+        );
+      } catch (error) {
+        logger.error("[project-sidebar] 导出任务失败", { ...target, format, error });
+        toast(intl.formatMessage({ id: "taskList.exportChatFailed" }));
+      }
+    },
+    [platform, service, task, intl, locale, target],
+  );
+
+  return { remoteSessionId, rename, pin, archive, unread, removeTask, exportChat };
 }

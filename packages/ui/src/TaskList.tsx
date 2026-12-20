@@ -49,6 +49,8 @@ export const TaskList = memo(function TaskList({
   onArchiveTask,
   isArchived = false,
   onSetTaskUnread,
+  onDeleteTask,
+  onExportTask,
   mobileActiveTaskKey,
   readOnlyReason,
   onOpenFileTree,
@@ -78,6 +80,8 @@ export const TaskList = memo(function TaskList({
   onArchiveTask: (taskId: string) => Promise<ZCodeTaskMeta | null>;
   isArchived?: boolean;
   onSetTaskUnread: (taskId: string, unread: boolean) => Promise<ZCodeTaskMeta | null>;
+  onDeleteTask?: (task: ZCodeTaskMeta) => void;
+  onExportTask?: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   mobileActiveTaskKey?: string | null;
   readOnlyReason?: string;
   onOpenFileTree?: () => void | Promise<void>;
@@ -484,6 +488,14 @@ export const TaskList = memo(function TaskList({
                   onStartRenameTask={handleStartRenameTask}
                   onArchiveTask={handleArchiveTask}
                   onMarkTaskAsUnread={handleMarkTaskAsUnread}
+                  onDeleteTask={
+                    onDeleteTask ? () => onDeleteTask(contextMenuTask) : undefined
+                  }
+                  onExportTask={
+                    onExportTask
+                      ? (format) => onExportTask(contextMenuTask, format)
+                      : undefined
+                  }
                   disableTaskActions={Boolean(readOnlyReason)}
                   disabledReason={readOnlyReason}
                 />

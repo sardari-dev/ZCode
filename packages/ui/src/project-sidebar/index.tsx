@@ -15,6 +15,7 @@ import type {
   Theme,
   RemoteProjectHost,
   TaskRevealTarget,
+  ProjectTask,
 } from "@/project-sidebar/contract.js";
 import { useProjectPinIntent } from "@/project-sidebar/useProjectPinIntent.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
@@ -31,6 +32,18 @@ export {
 } from "@/project-sidebar/ProjectDirectoryProvider.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
+import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
+import { useShallow } from "zustand/react/shallow";
+import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
+import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
+import {
+  mutateProjectTask,
+  permanentlyDeleteProjectTask,
+  previewProjectTaskDeletions,
+} from "@/project-sidebar/task-mutation.js";
+import { toast } from "@/components/ui/toast.js";
+import { logger } from "@/logger.js";
 import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
 import {
@@ -41,6 +54,11 @@ import {
   projectSourceServerId,
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
+import { BulkTaskManagerDialog } from "@/project-sidebar/BulkTaskManagerDialog.js";
+import { buildGroupedTaskView, groupedMoveCommand } from "@/project-sidebar/grouped/model.js";
+import { moveTaskByMenu } from "@/project-sidebar/grouped/view.js";
+import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/types.js";
+import { groupTaskRef } from "@/project-sidebar/grouped-view.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { matchesRevealTask, useRevealTaskInViewport } from "@/project-sidebar/task-reveal.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
@@ -100,7 +118,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     },
     [navigateToTask],
   );
-  const { intl, localePreference, setLocalePreference } = useZCodeIntl();
   const tabStore = useTabStoreApi();
   const setTheme = useZCodeStore((state) => state.setTheme);
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
@@ -180,6 +197,143 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     groups.parents.get(taskGroupKey(revealTarget)) === revealRequest.expectedGroupId;
   const reveal = groupReady ? revealTarget : null;
   useRevealTaskInViewport(sidebarRef, scrollRef, reveal, Boolean(revealRequest), completeReveal);
+  const { intl, localePreference, setLocalePreference } = useZCodeIntl();
+  const { zcodeTaskService: taskService, windowControllerService } = useBaseWorkspaceServices();
+  const confirm = useConfirmDialog();
+  const [bulkManagerOpen, setBulkManagerOpen] = useState(false);
+  const openBulkManager = useCallback(() => setBulkManagerOpen(true), []);
+  const remoteState = useRemoteWorkspaceSessionStore(
+    useShallow((state) => ({
+      sessionsById: state.sessionsById,
+      sessionIdByWorkspaceIdentity: state.sessionIdByWorkspaceIdentity,
+      sessionIdByWorkspacePath: state.sessionIdByWorkspacePath,
+    })),
+  );
+  const getTaskRemoteSessionId = useCallback(
+    (task: ProjectTask) =>
+      resolveRemoteWorkspaceSessionIdForTarget({
+        ...task,
+        state: remoteState,
+      }) ?? undefined,
+    [remoteState],
+  );
+  const bulkGroups = useMemo<TaskGroupMenuItem[]>(
+    () =>
+      buildGroupedTaskView(authoritativeTree.tasks, groups.structure).nodes.flatMap((node) =>
+        node.type === "group" ? [node.group] : [],
+      ),
+    [authoritativeTree.tasks, groups.structure],
+  );
+  const getTaskWorkspaceLabel = useCallback(
+    (task: Pick<ProjectTask, "workspacePath" | "workspacePurpose">) =>
+      task.workspacePurpose === "conversation"
+        ? intl.formatMessage({ id: "workspaceSidebar.conversationsSection" })
+        : task.workspacePath.split(/[\\/]/).filter(Boolean).at(-1) || task.workspacePath,
+    [intl],
+  );
+  const bulkArchiveTasks = async (selectedTasks: ProjectTask[]) => {
+    if (!taskService) throw new Error("task-service-unavailable");
+    try {
+      for (const task of selectedTasks) {
+        await mutateProjectTask(
+          { service: taskService, controller: windowControllerService },
+          task,
+          { kind: "archive", archived: true },
+          getTaskRemoteSessionId(task),
+        );
+        useZCodeSessionStore
+          .getState()
+          .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
+      }
+    } finally {
+      await refresh();
+    }
+    return true;
+  };
+  const bulkDeleteTasks = async (selectedTasks: ProjectTask[]) => {
+    if (selectedTasks.length === 0) return false;
+    if (!taskService) throw new Error("task-service-unavailable");
+    const confirmed = await confirm({
+      intent: "task-list-delete-chats",
+      title: intl.formatMessage(
+        { id: "taskList.deleteChatsTitle" },
+        { count: String(selectedTasks.length) },
+      ),
+      description: intl.formatMessage({ id: "taskList.deleteChatsDescription" }),
+      confirmLabel: intl.formatMessage({ id: "taskList.deleteChatsConfirm" }),
+      confirmVariant: "destructive",
+    });
+    if (!confirmed) return false;
+
+    const archivedTasks: ProjectTask[] = [];
+    for (const task of selectedTasks) {
+      await mutateProjectTask(
+        { service: taskService, controller: windowControllerService },
+        task,
+        { kind: "archive", archived: true },
+        getTaskRemoteSessionId(task),
+      );
+      archivedTasks.push({ ...task, archived: true });
+    }
+    const { results } = await previewProjectTaskDeletions(
+      { service: taskService, controller: windowControllerService },
+      archivedTasks.map((task) => ({ task, remoteSessionId: getTaskRemoteSessionId(task) })),
+    );
+    let failures = 0;
+    for (let index = 0; index < archivedTasks.length; index += 1) {
+      const archivedTask = archivedTasks[index]!;
+      const preview = results[index];
+      if (!preview || !("preview" in preview) || preview.preview.blockedReason) {
+        failures += 1;
+        continue;
+      }
+      try {
+        const deletion = await permanentlyDeleteProjectTask(
+          { service: taskService, controller: windowControllerService },
+          archivedTask,
+          preview.preview.revision,
+          crypto.randomUUID(),
+          getTaskRemoteSessionId(archivedTask),
+        );
+        if (deletion.status !== "deleted") {
+          failures += 1;
+          continue;
+        }
+        for (const sessionId of deletion.sessionIds) {
+          useZCodeSessionStore
+            .getState()
+            .removeTaskState(archivedTask.workspacePath, sessionId, archivedTask.workspaceIdentity);
+        }
+      } catch (error) {
+        failures += 1;
+        logger.error("[project-sidebar] bulk delete failed", error);
+      }
+    }
+    await refresh();
+    if (failures > 0) {
+      toast(intl.formatMessage({ id: "taskList.bulkActionFailed" }));
+    }
+    return failures === 0;
+  };
+  const bulkMoveTasks = async (selectedTasks: ProjectTask[], groupId: string | null) => {
+    let currentView = buildGroupedTaskView(authoritativeTree.tasks, groups.structure);
+    try {
+      for (const task of selectedTasks) {
+        const nextView = moveTaskByMenu(currentView, task, groupId);
+        const command = groupedMoveCommand(currentView, nextView, {
+          type: "task",
+          task: groupTaskRef(task),
+        });
+        if (command) {
+          await groups.move(command);
+        }
+        currentView = nextView;
+      }
+    } finally {
+      await refresh();
+    }
+    return true;
+  };
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
   const [editor, setEditor] = useState<{ project: VirtualProject | null } | null>(null);
@@ -222,7 +376,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       openTaskFiles,
     ],
   );
-  const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
   const start = async (projectId?: string, hostId?: string, taskGroupId?: string | null) => {
     const activeTaskId = useZCodeSessionStore
       .getState()
@@ -337,6 +490,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   view={view}
                   onViewChange={setView}
                   groupedActionsRef={setGroupedToolbar}
+                  onOpenBulkManager={openBulkManager}
+                  showBulkManagerAction={view !== "grouped"}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
                 {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
@@ -490,6 +645,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onDeleted={refresh}
             />
           ) : null}
+          <BulkTaskManagerDialog
+            open={bulkManagerOpen}
+            onOpenChange={setBulkManagerOpen}
+            tasks={authoritativeTree.tasks}
+            groups={bulkGroups}
+            workspaceLabelFor={getTaskWorkspaceLabel}
+            onArchiveTasks={bulkArchiveTasks}
+            onDeleteTasks={bulkDeleteTasks}
+            onMoveTasksToGroup={bulkMoveTasks}
+          />
           {remoteSync.dialog}
         </aside>
       </SidebarTooltipProvider>

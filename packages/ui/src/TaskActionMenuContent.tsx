@@ -1,9 +1,26 @@
 interface TaskActionMenuItemProps {
   children: React.ReactNode;
   "data-testid"?: string;
+  className?: string;
   disabled?: boolean;
   onSelect?: () => void;
   title?: string;
+}
+
+interface TaskActionMenuSubProps {
+  children: React.ReactNode;
+}
+
+interface TaskActionMenuSubTriggerProps {
+  children: React.ReactNode;
+  "data-testid"?: string;
+  disabled?: boolean;
+  title?: string;
+}
+
+interface TaskActionMenuSubContentProps {
+  children: React.ReactNode;
+  className?: string;
 }
 
 interface TaskActionMenuSeparatorProps {
@@ -31,6 +48,11 @@ export function TaskActionMenuContent({
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
+  onDeleteTask,
+  onExportTask,
+  Sub,
+  SubTrigger,
+  SubContent,
   onRestartTask,
   restartPending = false,
   onOpenTaskFeedback,
@@ -70,6 +92,11 @@ export function TaskActionMenuContent({
   /** 不传则不展示归档项：Header 拿不到实时运行态，归档只在侧栏提供。 */
   onArchiveTask?: () => void;
   onMarkTaskAsUnread: () => void;
+  onDeleteTask?: () => void;
+  onExportTask?: (format: "markdown" | "json" | "pdf") => void;
+  Sub?: React.ComponentType<TaskActionMenuSubProps>;
+  SubTrigger?: React.ComponentType<TaskActionMenuSubTriggerProps>;
+  SubContent?: React.ComponentType<TaskActionMenuSubContentProps>;
   onRestartTask?: () => void;
   restartPending?: boolean;
   onOpenTaskFeedback?: () => void;
@@ -119,6 +146,49 @@ export function TaskActionMenuContent({
         >
           {intl.formatMessage({ id: isArchived ? "taskList.unarchive" : "taskList.archive" })}
         </Item>
+      ) : null}
+      {onDeleteTask ? (
+        <Item
+          data-testid="task-delete-chat"
+          className="text-destructive focus:text-destructive"
+          disabled={taskTargetActionsDisabled || Boolean(archiveDisabledReason)}
+          title={disabledReason ?? archiveDisabledReason}
+          onSelect={() => {
+            if (!taskTargetActionsDisabled && !archiveDisabledReason) {
+              onDeleteTask();
+            }
+          }}
+        >
+          {intl.formatMessage({ id: "taskList.deleteChat" })}
+        </Item>
+      ) : null}
+      {onExportTask && Sub && SubTrigger && SubContent ? (
+        <Sub>
+          <SubTrigger
+            data-testid="task-export-menu"
+            disabled={taskTargetActionsDisabled}
+            title={disabledReason}
+          >
+            {intl.formatMessage({ id: "taskList.exportChat" })}
+          </SubTrigger>
+          <SubContent className="w-44">
+            {(["markdown", "json", "pdf"] as const).map((format) => (
+              <Item
+                key={format}
+                data-testid={`task-export-${format}`}
+                disabled={taskTargetActionsDisabled}
+                title={disabledReason}
+                onSelect={() => {
+                  if (!taskTargetActionsDisabled) {
+                    onExportTask(format);
+                  }
+                }}
+              >
+                {intl.formatMessage({ id: `taskList.exportChat.${format}` })}
+              </Item>
+            ))}
+          </SubContent>
+        </Sub>
       ) : null}
       <Item
         disabled={taskTargetActionsDisabled}

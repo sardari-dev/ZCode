@@ -1,5 +1,5 @@
 import { memo, type Ref } from "react";
-import { Bell, Clock, Folder, Hash, ListFilter, Search } from "lucide-react";
+import { Bell, Clock, Folder, Hash, ListChecks, ListFilter, Search } from "lucide-react";
 import type { ProjectSidebarProps, ProjectSidebarView } from "@/project-sidebar/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -20,11 +20,15 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
   view,
   onViewChange,
   groupedActionsRef,
+  onOpenBulkManager,
+  showBulkManagerAction = false,
 }: {
   onOpenCommandCenter: ProjectSidebarProps["onOpenCommandCenter"];
   view: ProjectSidebarView;
   onViewChange(view: ProjectSidebarView): void;
   groupedActionsRef?: Ref<HTMLDivElement>;
+  onOpenBulkManager?: () => void;
+  showBulkManagerAction?: boolean;
 }) {
   const { intl } = useZCodeIntl();
   return (
@@ -42,6 +46,20 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
         ref={groupedActionsRef}
         className={view === "grouped" ? "flex items-center gap-1" : "hidden"}
       />
+      {showBulkManagerAction && onOpenBulkManager ? (
+        <ControlHintTooltip title={intl.formatMessage({ id: "taskList.bulkManage" })}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-foreground-subtle hover:text-foreground"
+            data-testid="bulk-task-manager-open"
+            aria-label={intl.formatMessage({ id: "taskList.bulkManage" })}
+            onClick={onOpenBulkManager}
+          >
+            <ListChecks className="size-3.5" />
+          </Button>
+        </ControlHintTooltip>
+      ) : null}
       <ControlHintTooltip
         // 原因：快捷键拼入标题会继承标题样式；用独立 shortcut 复用标准键帽。
         title={intl.formatMessage({ id: "commandCenter.open" })}

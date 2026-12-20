@@ -28,7 +28,8 @@ export const ProjectTaskRow = memo(function Row({
   renameOnDoubleClick?: boolean;
 }) {
   const presentation = useContext(ProjectTaskListContext);
-  const { remoteSessionId, rename, pin, archive, unread } = useProjectTaskActions(task, refresh);
+  const { remoteSessionId, rename, pin, archive, unread, removeTask, exportChat } =
+    useProjectTaskActions(task, refresh);
   const workspaceKey = task.workspaceIdentity?.trim() || task.workspacePath;
   // 原因：每行订阅完整 activeTaskId 会让同工作区所有行随选择更新；只订阅自身选中态。
   const isActive = useZCodeSessionStore(
@@ -81,6 +82,8 @@ export const ProjectTaskRow = memo(function Row({
         onArchiveTask={archive}
         isArchived={task.archived}
         onSetTaskUnread={unread}
+        onDeleteTask={() => removeTask()}
+        onExportTask={(_task, format) => exportChat(format)}
         renameOnDoubleClick={renameOnDoubleClick}
       />
     </div>

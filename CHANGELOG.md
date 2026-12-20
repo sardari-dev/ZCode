@@ -2,6 +2,13 @@
 
 All notable changes to the ZCode Persian/RTL fork. The fork tracks upstream [zai-org/ZCode](https://github.com/zai-org/ZCode) and publishes rolling releases as `v<version>-fa1`.
 
+## [4.2.10-fa1] — 2026-12-21
+
+### Fixed
+
+- **Delete chat and Export chat in all sidebar views:** the classic task-list context menu (used by Projects, Timeline, Unread, and pinned task rows) now includes the destructive **Delete chat** action and the **Export chat** submenu (Markdown/JSON/PDF), matching the grouped view.
+- **Manage chats button in all views:** the sidebar header now shows the **Manage chats** button for Projects, Timeline, and Unread views as well; previously it only appeared in the Grouped view toolbar.
+
 ## [4.2.9-fa1] — 2026-12-21
 
 ### Added

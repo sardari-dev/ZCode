@@ -24,8 +24,8 @@ ZCode is a powerful coding agent harness, but its UI is English/LTR and not opti
 - **Code blocks and Persian comments:** code always stays LTR, while Persian comments inside code (including mixed Persian/English comments such as `# اجرای دسکتاپ در حالت توسعه`) are isolated as RTL spans so they remain readable.
 - **Persian tables:** tables in Persian replies are rendered RTL with correct column order, and each cell handles its own content direction.
 - **Chat input, user bubbles, agent reasoning and sidebar/header titles:** all auto-detect direction and align correctly.
-- **Direct chat and project deletion:** a destructive "Delete chat" action in the sidebar context menu with confirmation and permanent session-data cleanup; project deletion also asks for a clear confirmation.
-- **Bulk chat management:** open the list icon in the sidebar toolbar to select multiple chats, search them, and archive, delete, or move them to a group in one action.
+- **Direct chat and project deletion:** a destructive "Delete chat" action in the sidebar task context menu (all views: Projects, Grouped, Timeline, Unread) with confirmation and permanent session-data cleanup; project deletion also asks for a clear confirmation.
+- **Bulk chat management:** open the list icon in the sidebar header (available in every sidebar view) to select multiple chats, search them, and archive, delete, or move them to a group in one action.
 - **Chat export:** export any conversation as Markdown (`.md`), JSON (`.json`), or PDF (`.pdf`) from its context menu; PDF preserves RTL Persian text and LTR code blocks.
 - **Backup & Restore across Linux and Windows:** Settings → *Backup & Restore* creates a portable `.zip` of chats, sessions, projects, settings, credentials, and memories. Restoring stages the archive and applies it automatically when ZCode restarts.
 - **Normalized Persian search:** global chat search, command-center history, archive filters, and task find match Arabic/Persian letter variants (`ي`/`ی`, `ك`/`ک`, `ة`/`ه`), ZWNJ/space differences, diacritics, and Persian/Arabic digits.
