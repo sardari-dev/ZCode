@@ -91,6 +91,8 @@ The [`.github/workflows/fa-auto-update.yml`](.github/workflows/fa-auto-update.ym
 
 If an upstream change conflicts with our patches, the workflow stops at the rebase step and never publishes a broken release; after resolving the conflict, the next run continues.
 
+**Publishing your own changes:** every push to the `fa-rtl` branch triggers the workflow to build and publish a new release. Everyone who installed an auto-update-enabled build sees the green update button in the app and gets the new version with one click. (For docs-only pushes, add `[skip ci]` to the commit message to skip the build.)
+
 ## Build from Source
 
 Prerequisites:

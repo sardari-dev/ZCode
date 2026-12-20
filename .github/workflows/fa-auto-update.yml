@@ -5,6 +5,11 @@ on:
     # Check upstream every hour. If upstream/main has no new commits the job exits
     # in seconds without building anything.
     - cron: "0 * * * *"
+  push:
+    # Any manual push to fa-rtl builds and publishes a new release. Commits pushed
+    # by this workflow itself use GITHUB_TOKEN and do not re-trigger it.
+    branches:
+      - fa-rtl
   workflow_dispatch:
     inputs:
       force:
@@ -46,7 +51,7 @@ jobs:
         run: |
           git remote add upstream https://github.com/zai-org/ZCode.git 2>/dev/null || git remote set-url upstream https://github.com/zai-org/ZCode.git
           git fetch upstream main --tags
-          if git merge-base --is-ancestor upstream/main HEAD && [ "${{ github.event.inputs.force }}" != "true" ]; then
+          if git merge-base --is-ancestor upstream/main HEAD && [ "${{ github.event_name }}" != "push" ] && [ "${{ github.event.inputs.force }}" != "true" ]; then
             echo "up_to_date=true" >> "$GITHUB_OUTPUT"
             echo "Already up to date with upstream/main; nothing to build."
             exit 0

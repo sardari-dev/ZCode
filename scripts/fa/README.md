@@ -2,9 +2,12 @@
 
 - مخزن محلی: `~/projects/zcode-fa` — برنچ: `fa-rtl`
 - فورک گیت‌هاب: `https://github.com/sardari-dev/ZCode`
+- آخرین نسخه: `https://github.com/sardari-dev/ZCode/releases/latest`
 - مخزن اصلی: `upstream` → `https://github.com/zai-org/ZCode.git`
 
 ## نصب بسته
+
+### لینوکس (Ubuntu/Debian)
 
 بعد از بستن کامل ZCode، در ترمینال اجرا کنید:
 
@@ -19,6 +22,10 @@ bash ~/Desktop/install-zcode-fa.sh --kill
 ```
 
 بعد از نصب، ZCode را از منوی برنامه‌ها یا با `/opt/ZCode/zcode` اجرا کنید.
+
+### ویندوز
+
+فایل `ZCode-<version>-win-x64.exe` را از صفحه Releases دانلود و اجرا کنید. نسخه ویندوزی بدون امضای Authenticode است؛ اگر SmartScreen هشدار داد، «More info → Run anyway» را بزنید. آپدیت‌های بعدی از داخل خود برنامه انجام می‌شود.
 
 ## آپدیت خودکار از داخل برنامه
 
