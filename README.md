@@ -23,6 +23,7 @@ ZCode is a powerful coding agent harness, but its UI is English/LTR and not opti
 - **Code blocks and Persian comments:** code always stays LTR, while Persian comments inside code (including mixed Persian/English comments such as `# اجرای دسکتاپ در حالت توسعه`) are isolated as RTL spans so they remain readable.
 - **Persian tables:** tables in Persian replies are rendered RTL with correct column order, and each cell handles its own content direction.
 - **Chat input, user bubbles, agent reasoning and sidebar/header titles:** all auto-detect direction and align correctly.
+- **Direct chat deletion:** a destructive "Delete chat" action in the sidebar context menu with confirmation and permanent session-data cleanup.
 - **Vazirmatn font:** Persian glyphs use the bundled Vazirmatn font while Latin text keeps the system UI font.
 - **Self-updating from the fork's own feed:** the in-app update button reads releases from this fork, not the official package, so Persian/RTL changes are never overwritten.
 - **Linux and Windows builds:** every release ships a `.deb` for Ubuntu/Debian and an NSIS installer for Windows.

@@ -25,6 +25,7 @@ export function GroupedTaskContextMenuContent({
   onMoveTaskToTop,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   onOpenTaskPathInFileManager,
   onCopyText,
@@ -47,6 +48,7 @@ export function GroupedTaskContextMenuContent({
   onMoveTaskToTop: (task: ZCodeTaskMeta) => void;
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
+  onDeleteTask: (task: ZCodeTaskMeta) => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   onOpenTaskPathInFileManager: () => void;
   onCopyText: (label: string, text: string | null) => void;
@@ -141,6 +143,20 @@ export function GroupedTaskContextMenuContent({
           }}
         >
           {intl.formatMessage({ id: "taskList.archive" })}
+        </ContextMenuItem>
+      </SidebarNativeTooltip>
+      <SidebarNativeTooltip>
+        <ContextMenuItem
+          disabled={Boolean(disabledReason) || Boolean(archiveDisabledReason)}
+          title={disabledReason ?? archiveDisabledReason}
+          className="text-destructive focus:text-destructive"
+          onSelect={() => {
+            if (!disabledReason && !archiveDisabledReason) {
+              onDeleteTask(task);
+            }
+          }}
+        >
+          {intl.formatMessage({ id: "taskList.deleteChat" })}
         </ContextMenuItem>
       </SidebarNativeTooltip>
       <SidebarNativeTooltip>

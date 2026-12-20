@@ -54,7 +54,13 @@ import {
   moveTaskByMenu,
   moveTaskToTopByMenu,
 } from "@/project-sidebar/grouped/view.js";
-import { mutateProjectTask, type ProjectTaskMutation } from "@/project-sidebar/task-mutation.js";
+import {
+  mutateProjectTask,
+  previewProjectTaskDeletions,
+  permanentlyDeleteProjectTask,
+  type ProjectTaskMutation,
+} from "@/project-sidebar/task-mutation.js";
+import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
@@ -94,6 +100,7 @@ export function TaskGroupedView({
 }) {
   const { groups: organization, loading } = useProjectDirectory();
   const { intl } = useZCodeIntl();
+  const confirm = useConfirmDialog();
   const presentation = useContext(ProjectTaskListContext);
   const { zcodeTaskService: service, windowControllerService: controller } =
     useBaseWorkspaceServices();
@@ -271,6 +278,51 @@ export function TaskGroupedView({
       action(() => mutate(task, { kind: "archive", archived: true }), "taskList.archiveFailed"),
     onArchiveTask: (task: ProjectTask) =>
       action(() => mutate(task, { kind: "archive", archived: true }), "taskList.archiveFailed"),
+    onDeleteTask: (task: ProjectTask) =>
+      action(async () => {
+        const remoteSessionId = getTaskRemoteSessionId(task);
+        const title = task.title?.trim() || intl.formatMessage({ id: "taskList.untitled" });
+        const confirmed = await confirm({
+          intent: "task-list-delete-chat",
+          title: intl.formatMessage({ id: "taskList.deleteChatTitle" }, { title }),
+          description: intl.formatMessage({ id: "taskList.deleteChatDescription" }),
+          confirmLabel: intl.formatMessage({ id: "taskList.deleteChatConfirm" }),
+          confirmVariant: "destructive",
+        });
+        if (!confirmed) return;
+        // Permanent deletion is only allowed for archived sessions, so archive first.
+        await mutate(task, { kind: "archive", archived: true });
+        const archivedTask = { ...task, archived: true };
+        const { results } = await previewProjectTaskDeletions(
+          { service, controller },
+          [{ task: archivedTask, remoteSessionId }],
+        );
+        const preview = results[0];
+        if (!preview || !("preview" in preview) || preview.preview.blockedReason) {
+          throw new Error(
+            preview && "preview" in preview
+              ? preview.preview.blockedReason
+              : "delete preview failed",
+          );
+        }
+        const deletion = await permanentlyDeleteProjectTask(
+          { service, controller },
+          archivedTask,
+          preview.preview.revision,
+          crypto.randomUUID(),
+          remoteSessionId,
+        );
+        if (deletion.status !== "deleted") {
+          throw new Error(deletion.status === "blocked" ? "blocked" : "incomplete");
+        }
+        for (const sessionId of deletion.sessionIds) {
+          useZCodeSessionStore
+            .getState()
+            .removeTaskState(task.workspacePath, sessionId, task.workspaceIdentity);
+        }
+        await refresh();
+        toast(intl.formatMessage({ id: "taskList.deleteChatSucceeded" }));
+      }, "taskList.deleteChatFailed"),
     onOpenFileTree: presentation.onOpenTaskFiles
       ? (task: ProjectTask) =>
           action(() => presentation.onOpenTaskFiles!(task, getTaskRemoteSessionId(task)))
@@ -296,6 +348,7 @@ export function TaskGroupedView({
         rowActionsRef.current.onSelectTask(...args),
       onCloseTask: (task: ProjectTask) => rowActionsRef.current.onCloseTask(task),
       onArchiveTask: (task: ProjectTask) => rowActionsRef.current.onArchiveTask(task),
+      onDeleteTask: (task: ProjectTask) => rowActionsRef.current.onDeleteTask(task),
       onOpenFileTree: (task: ProjectTask) => rowActionsRef.current.onOpenFileTree?.(task),
       onMoveTaskToGroup: (task: ProjectTask, id: string | null) =>
         rowActionsRef.current.onMoveTaskToGroup(task, id),

@@ -3818,6 +3818,13 @@ const enUS: Record<string, string> = {
   "taskList.unpin": "Unpin task",
   "taskList.rename": "Rename task",
   "taskList.archive": "Archive task",
+  "taskList.deleteChat": "Delete chat",
+  "taskList.deleteChatTitle": "Permanently delete “{title}”?",
+  "taskList.deleteChatDescription":
+    "This chat and its session data will be permanently deleted. This cannot be undone. Forks or referenced attachments may be kept.",
+  "taskList.deleteChatConfirm": "Delete permanently",
+  "taskList.deleteChatFailed": "Could not delete chat",
+  "taskList.deleteChatSucceeded": "Chat deleted",
   "taskList.archiveFailed": "Could not archive task",
   "taskList.archiveBlockedWhileRunning": "Stop the task before archiving it",
   "taskList.unarchive": "Unarchive task",
