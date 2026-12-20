@@ -26,6 +26,7 @@ jobs:
     env:
       ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
       ZCODE_ELECTRON_RUNTIME_MIRROR: https://github.com/electron/electron/releases/download/
+      ZCODE_ENV: production
       HUSKY: "0"
     steps:
       - name: Checkout fa-rtl
@@ -70,7 +71,12 @@ jobs:
 
       - name: Install dependencies
         if: steps.rebase.outputs.up_to_date != 'true'
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile || {
+            echo "First pnpm install failed (often a transient pnpm link race); retrying once..."
+            sleep 5
+            pnpm install --frozen-lockfile
+          }
         env:
           CI: "true"
 
@@ -99,8 +105,21 @@ jobs:
         if: steps.rebase.outputs.up_to_date != 'true'
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          DEB="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-linux-*.deb | head -n1)"
+          DEB="$(ls -1t packages/desktop/dist/ZCode-${VERSION}-linux-*.deb 2>/dev/null | head -n1 || true)"
+          if [ -z "$DEB" ]; then
+            DEB="$(ls -1t packages/desktop/dist/*.deb 2>/dev/null | head -n1 || true)"
+          fi
+          if [ -z "$DEB" ]; then
+            echo "No .deb artifact found in packages/desktop/dist" >&2
+            exit 1
+          fi
           ASSET_NAME="$(basename "$DEB")"
+          case "$ASSET_NAME" in
+            *Preview*|*_TEST*)
+              echo "Unexpected preview/test artifact: $ASSET_NAME" >&2
+              exit 1
+              ;;
+          esac
           ASSET_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/${ASSET_NAME}"
           node scripts/fa/rewrite-manifest.mjs packages/desktop/dist/latest-linux.yml "$ASSET_URL"
           sha256sum "$DEB" > "${DEB}.sha256"

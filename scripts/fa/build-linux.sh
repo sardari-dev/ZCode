@@ -67,6 +67,9 @@ export ZCODE_FA_VERSION="$VERSION"
 # Fork builds enable the in-app updater, pointed at this fork's GitHub Releases feed
 # (see packages/desktop/src/main/faUpdateConfig.ts).
 export ZCODE_AUTO_UPDATE="${ZCODE_AUTO_UPDATE:-1}"
+# Build the production identity (ZCode, production endpoints) rather than the
+# Preview/test identity that ZCODE_ENV=test would produce.
+export ZCODE_ENV="${ZCODE_ENV:-production}"
 export ZCODE_TARGET_OS=linux
 export ZCODE_TARGET_ARCH=x64
 
