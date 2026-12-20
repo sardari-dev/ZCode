@@ -1,4 +1,10 @@
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
+import {
+  formatJalaliDate,
+  getFaPreferences,
+  gregorianToJalali,
+  localizeDigits,
+} from "@/lib/faPreferences.js";
 
 /**
  * 时刻里「时」的位数：24 小时制语言补零（zh/ja/ru 的 09:05），12 小时制语言不补零。
@@ -84,11 +90,15 @@ export function formatMessageTimeLabel(
   const now = new Date(nowTimestamp);
   if (Number.isNaN(messageDate.getTime()) || Number.isNaN(now.getTime())) return null;
 
-  const cacheKey = `${locale}:${timestamp}:${getDayCacheKey(now)}`;
+  const prefs = getFaPreferences();
+  const cacheKey = `${locale}:${timestamp}:${getDayCacheKey(now)}:${prefs.calendar}:${prefs.digits}`;
   const cached = messageTimeLabelCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  const timeText = getDateTimeFormatter(locale, "time").format(messageDate);
+  const timeText = localizeDigits(
+    getDateTimeFormatter(locale, "time").format(messageDate),
+    prefs.digits,
+  );
   if (isSameDay(messageDate, now)) {
     return cacheMessageTimeLabel(cacheKey, timeText);
   }
@@ -98,19 +108,42 @@ export function formatMessageTimeLabel(
   if (isSameDay(messageDate, yesterday)) {
     return cacheMessageTimeLabel(
       cacheKey,
-      intl.formatMessage({ id: "chat.message.time.yesterday" }, { time: timeText }),
+      localizeDigits(
+        intl.formatMessage({ id: "chat.message.time.yesterday" }, { time: timeText }),
+        prefs.digits,
+      ),
+    );
+  }
+
+  if (prefs.calendar === "jalali") {
+    const sameJalaliYear =
+      gregorianToJalali(messageDate).jy === gregorianToJalali(now).jy;
+    return cacheMessageTimeLabel(
+      cacheKey,
+      formatJalaliDate(messageDate, {
+        digits: prefs.digits,
+        includeYear: !sameJalaliYear,
+        includeTime: true,
+        locale,
+      }),
     );
   }
 
   if (messageDate.getFullYear() === now.getFullYear()) {
     return cacheMessageTimeLabel(
       cacheKey,
-      getDateTimeFormatter(locale, "monthDayTime").format(messageDate),
+      localizeDigits(
+        getDateTimeFormatter(locale, "monthDayTime").format(messageDate),
+        prefs.digits,
+      ),
     );
   }
 
   return cacheMessageTimeLabel(
     cacheKey,
-    getDateTimeFormatter(locale, "yearMonthDayTime").format(messageDate),
+    localizeDigits(
+      getDateTimeFormatter(locale, "yearMonthDayTime").format(messageDate),
+      prefs.digits,
+    ),
   );
 }

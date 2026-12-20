@@ -239,14 +239,18 @@ jobs:
           TAG="${{ needs.prepare.outputs.tag }}"
           COMMIT="${{ needs.prepare.outputs.commit }}"
           REPO="${{ github.repository }}"
+          node scripts/fa/release-notes.mjs "$VERSION" "$TAG" > release-notes.md
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "$REPO"
+            gh release edit "$TAG" --repo "$REPO" \
+              --title "ZCode ${VERSION} (Persian RTL)" \
+              --notes-file release-notes.md
           else
             gh release create "$TAG" release-assets/* \
               --repo "$REPO" \
               --target "$COMMIT" \
               --title "ZCode ${VERSION} (Persian RTL)" \
-              --notes "Auto-built from upstream zai-org/ZCode plus the Persian/RTL commits on fa-rtl."
+              --notes-file release-notes.md
           fi
           # Keep a single rolling release on the Releases page so downloads stay clean.
           for OLD_TAG in $(gh release list --repo "$REPO" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v[0-9].*-fa[0-9]+$' | grep -vx "$TAG"); do

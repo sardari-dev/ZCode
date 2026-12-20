@@ -16,7 +16,7 @@ import type { BundledTheme } from "shiki";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Textarea } from "@/components/ui/textarea.js";
-import { detectTextDirection, hasPersianLetters } from "@/lib/bidi.js";
+import { splitPersianCodeComment } from "@/lib/codeCommentBidi.js";
 import type { CodeCommentPreview, CodeCommentRange } from "@/lib/codeCommentContext.js";
 import { isDarkCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
 import { DIFFS_PREFERRED_HIGHLIGHTER } from "@/lib/diffsHighlighterEngine.js";
@@ -255,35 +255,26 @@ function patchCodeCommentUtilityButtons(root: ParentNode, label: string) {
   }
 }
 
-const CODE_COMMENT_PREFIX_PATTERN =
-  /^(\s*(?:\/\/+|#+|--+|;+|%+|<!--|\/\*+|\*+\/?|REM(?=\s))\s*)([\s\S]*)$/i;
-
 /**
  * Code stays LTR, but a Persian comment inside an LTR code line gets split into
- * "marker + RTL span". Without this, an English word in the middle of a Persian
- * comment breaks it into separate RTL runs that display in reverse order.
+ * "marker + RTL span". The split logic itself lives in codeCommentBidi.ts so it
+ * can be unit-tested without DOM/React.
  * Runs inside @pierre/diffs shadow roots, so it is called after each render and
  * re-applied by the observer when the highlighter rewrites a line.
  */
 function patchPersianCodeComments(root: ParentNode) {
   for (const span of root.querySelectorAll<HTMLElement>("[data-line] > span")) {
     if (span.querySelector("[data-zcode-bidi-rtl]")) continue;
-    const text = span.textContent ?? "";
-    if (!hasPersianLetters(text)) continue;
-    const match = CODE_COMMENT_PREFIX_PATTERN.exec(text);
-    if (!match) continue;
-    const prefix = match[1] ?? "";
-    const body = match[2] ?? "";
-    if (!body.trim()) continue;
-    if (detectTextDirection(body) !== "rtl") continue;
+    const parts = splitPersianCodeComment(span.textContent ?? "");
+    if (!parts) continue;
 
     const rtlSpan = document.createElement("span");
     rtlSpan.setAttribute("data-zcode-bidi-rtl", "");
     rtlSpan.dir = "rtl";
     rtlSpan.lang = "fa";
     rtlSpan.style.unicodeBidi = "isolate";
-    rtlSpan.textContent = body;
-    span.textContent = prefix;
+    rtlSpan.textContent = parts.body;
+    span.textContent = parts.prefix;
     span.appendChild(rtlSpan);
   }
 }

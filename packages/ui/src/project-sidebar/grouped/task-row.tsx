@@ -17,6 +17,7 @@ import {
   formatTaskRelativeTime,
   isTaskRowRenameBlockedTarget,
 } from "@/lib/taskListItemPresentation.js";
+import { useFaPreferences } from "@/lib/faPreferences.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { buildTaskFeedbackDescription } from "@/lib/taskFeedbackDraft.js";
 import { useTaskListItemContextActions } from "@/useTaskListItemContextActions.js";
@@ -58,6 +59,7 @@ function GroupedTaskRowComponent({
   onStartRenameTask,
   onArchiveTask,
   onDeleteTask,
+  onExportTask,
   onMarkTaskAsUnread,
   dragId,
   dragging,
@@ -79,6 +81,7 @@ function GroupedTaskRowComponent({
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
   onDeleteTask: (task: ZCodeTaskMeta) => void;
+  onExportTask: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
@@ -86,6 +89,7 @@ function GroupedTaskRowComponent({
   tooltipsDisabled?: boolean;
 }) {
   const { intl } = useZCodeIntl();
+  useFaPreferences();
   const presentation = useContext(ProjectTaskListContext);
   const workspaceActionsDisabled = useOptionalTabStore((state) =>
     isWorkspaceReadOnly(state, task.workspacePath, task.workspaceIdentity),
@@ -522,6 +526,7 @@ function GroupedTaskRowComponent({
           onStartRenameTask={onStartRenameTask}
           onArchiveTask={onArchiveTask}
           onDeleteTask={onDeleteTask}
+          onExportTask={onExportTask}
           onMarkTaskAsUnread={onMarkTaskAsUnread}
           onOpenTaskPathInFileManager={() => void handleOpenTaskPathInFileManager()}
           onCopyText={(label, text) => void handleCopyText(label, text)}

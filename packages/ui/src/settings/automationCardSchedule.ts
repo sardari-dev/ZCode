@@ -1,4 +1,5 @@
 import type { ZCodeAutomationScheduleRule } from "@zcode/shared";
+import { getFaPreferences, localizeDigits } from "@/lib/faPreferences.js";
 import {
   describeCron,
   describeCronBuilder,
@@ -40,8 +41,8 @@ export function describeAutomationCardSchedule(
     return intl.formatMessage({ id: "automations.frequency.custom" });
   }
   // 长月度间隔的兼容 cron 固定为每月候选；只解析 cron 会把“每 30 个月”误显为“每月”。
-  if (automation.scheduleRule) {
-    return describeCronBuilder(scheduleRuleToBuilder(automation.scheduleRule), intl);
-  }
-  return describeCron(automation.cronExpr, intl);
+  const described = automation.scheduleRule
+    ? describeCronBuilder(scheduleRuleToBuilder(automation.scheduleRule), intl)
+    : describeCron(automation.cronExpr, intl);
+  return localizeDigits(described, getFaPreferences().digits);
 }

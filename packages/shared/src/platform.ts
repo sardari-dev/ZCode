@@ -381,6 +381,24 @@ export interface PrintPageToPdfResult {
   error?: string;
 }
 
+/** Persian fork: cross-platform backup archive of chats/settings (desktop only). */
+export interface DataBackupResult {
+  success: boolean;
+  canceled?: boolean;
+  error?: string;
+  path?: string;
+  sizeBytes?: number;
+  fileCount?: number;
+}
+
+export interface DataRestoreResult {
+  success: boolean;
+  canceled?: boolean;
+  error?: string;
+  /** True when a staged backup will be applied after this app exits and relaunches. */
+  restarting?: boolean;
+}
+
 /**
  * 系统麦克风权限检查结果（docs/chat/composer-voice-input.md「麦克风权限」）。
  * - granted：可以调用 getUserMedia
@@ -877,6 +895,12 @@ export interface IPlatformService {
 
   /** 桌面通过原生另存为对话框写入；Web 在当前浏览器发起下载。 */
   saveFile?(payload: SaveFileRequest): Promise<SaveFileResult>;
+
+  /** Desktop only: create a portable .zip backup of chats/settings. */
+  createDataBackup?(): Promise<DataBackupResult>;
+
+  /** Desktop only: pick a backup .zip and stage it for restore on next launch. */
+  restoreDataBackup?(): Promise<DataRestoreResult>;
 
   /**
    * 用 Chromium 打印引擎把当前 webContents 的 print 媒体版面输出为 PDF（矢量文本）。

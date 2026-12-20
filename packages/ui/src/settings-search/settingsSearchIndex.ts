@@ -212,6 +212,24 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
+    id: "settings.faFont",
+    section: "appearance",
+    description: "settings.faFontDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.faCalendar",
+    section: "appearance",
+    description: "settings.faCalendarDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.faDigits",
+    section: "appearance",
+    description: "settings.faDigitsDescription",
+    visibility: "all",
+  },
+  {
     id: "settings.lightTheme",
     section: "appearance",
     description: "settings.lightThemeDescription",

@@ -248,6 +248,8 @@ export type {
   MaterializeWorkflowArtifactFileResult,
   SaveFileRequest,
   SaveFileResult,
+  DataBackupResult,
+  DataRestoreResult,
   PrintPageToPdfResult,
   MicrophoneAccessResetResult,
   MicrophoneAccessResult,

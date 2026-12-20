@@ -32,6 +32,7 @@ import {
   formatTaskRelativeTime,
   isTaskRowRenameBlockedTarget,
 } from "@/lib/taskListItemPresentation.js";
+import { useFaPreferences } from "@/lib/faPreferences.js";
 import {
   getTaskListAttention,
   getTaskListRowActivity,
@@ -190,6 +191,7 @@ export const MemoTaskItem = memo(function TaskListItem({
   actionsDisabledReason,
   renameOnDoubleClick = true,
 }: TaskListItemProps) {
+  useFaPreferences();
   const [hoverActionsVisible, setHoverActionsVisible] = useState(false);
   const [focusActionsVisible, setFocusActionsVisible] = useState(false);
   const [isHoverNone] = useState(

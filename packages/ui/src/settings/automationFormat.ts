@@ -1,3 +1,8 @@
+import {
+  getFaPreferences,
+  gregorianToJalali,
+  localizeDigits,
+} from "@/lib/faPreferences.js";
 // 定时任务展示层格式化：cron 表达式 → 人类可读的调度摘要 / 相对时间 / cron builder 组装。
 // 说明：croner 只在 services 侧用于算下次触发时间；UI 这里仅做「已知常见模式」的可读化，
 // 覆盖不到的表达式回退成原始 cron 文本，保证不误导。
@@ -416,7 +421,18 @@ export function formatGmtOffset(offsetMinutes = -new Date().getTimezoneOffset())
 export function formatDateTime(ts: number | undefined): string {
   if (!ts) return "-";
   const d = new Date(ts);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const prefs = getFaPreferences();
+  if (prefs.calendar === "jalali") {
+    const { jy, jm, jd } = gregorianToJalali(d);
+    return localizeDigits(
+      `${jy}/${pad2(jm)}/${pad2(jd)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+      prefs.digits,
+    );
+  }
+  return localizeDigits(
+    `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+    prefs.digits,
+  );
 }
 
 /** 相对时间（如 “in 2h”“3d ago”），用于“下次运行 / 上次运行”。 */
@@ -432,9 +448,12 @@ export function formatRelativeToNow(ts: number | undefined, now: number, intl: I
   let value: number;
   let unitId: string;
   if (abs < minute) {
-    return intl.formatMessage({
-      id: future ? "automations.time.soon" : "automations.time.justNow",
-    });
+    return localizeDigits(
+      intl.formatMessage({
+        id: future ? "automations.time.soon" : "automations.time.justNow",
+      }),
+      getFaPreferences().digits,
+    );
   }
   if (abs < hour) {
     value = Math.round(abs / minute);
@@ -446,10 +465,17 @@ export function formatRelativeToNow(ts: number | undefined, now: number, intl: I
     value = Math.round(abs / day);
     unitId = "automations.time.days";
   }
-  const amount = intl.formatMessage({ id: unitId }, { value: String(value) });
-  return intl.formatMessage(
-    { id: future ? "automations.time.in" : "automations.time.ago" },
-    { amount },
+  const prefs = getFaPreferences();
+  const amount = localizeDigits(
+    intl.formatMessage({ id: unitId }, { value: String(value) }),
+    prefs.digits,
+  );
+  return localizeDigits(
+    intl.formatMessage(
+      { id: future ? "automations.time.in" : "automations.time.ago" },
+      { amount },
+    ),
+    prefs.digits,
   );
 }
 

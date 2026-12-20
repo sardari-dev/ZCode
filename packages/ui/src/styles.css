@@ -2471,3 +2471,81 @@ body {
   + :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group]) {
   padding-top: 0;
 }
+
+/* === Persian reading preferences (fork additions) === */
+
+/* "System" font option: drop Vazirmatn so Persian text falls back to the platform UI font. */
+html[data-zcode-fa-font="system"] {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
+}
+
+/* Warm Sepia: light theme layered over .theme-zai-light. */
+.theme-sepia {
+  color-scheme: light;
+  --color-background: #f5ecd9;
+  --color-background-win-alt: #e9dcc3;
+  --color-brand: #8a5a2b;
+  --color-accent: #f1e2c4;
+  --color-find-highlight: #f7dfae;
+  --color-find-highlight-active: #d99a4e;
+  --color-border: rgba(92, 64, 30, 0.16);
+  --color-border-hover: rgba(92, 64, 30, 0.26);
+  --color-hover: rgba(92, 64, 30, 0.07);
+  --color-selected: rgba(138, 90, 43, 0.14);
+  --color-header: #fbf4e4;
+  --color-panel: #fbf4e4;
+  --color-sidebar: #eee2cb;
+  --color-surface: rgba(92, 64, 30, 0.05);
+  --color-user-message-bubble: rgba(138, 90, 43, 0.1);
+  --color-surface-hover: rgba(92, 64, 30, 0.09);
+  --color-card: #fcf7ea;
+  --color-card-border: var(--color-border);
+  --color-popover: #fcf7ea;
+  --color-popover-header: #f5ecd9;
+  --color-popover-border: var(--color-border);
+  --color-input: #fdf9ef;
+  --color-input-focused: var(--color-input);
+  --color-input-border: var(--color-border);
+  --color-input-border-hover: var(--color-border-hover);
+  --color-input-border-focused: var(--color-border-hover);
+  --color-terminal-bg: #f5ecd9;
+  --color-terminal-cursor: #5c401e;
+}
+
+/* Midnight Blue: dark theme layered over .theme-zai-dark. */
+.theme-midnight {
+  color-scheme: dark;
+  --color-background: #0b1220;
+  --color-background-win-alt: #172238;
+  --color-brand: #38bdf8;
+  --color-accent: #0c2b4a;
+  --color-find-highlight: #3b2a0a;
+  --color-find-highlight-active: #b9770e;
+  --color-border: rgba(148, 163, 184, 0.16);
+  --color-border-hover: rgba(148, 163, 184, 0.28);
+  --color-hover: rgba(148, 163, 184, 0.08);
+  --color-selected: rgba(56, 189, 248, 0.16);
+  --color-header: #101a2e;
+  --color-panel: #101a2e;
+  --color-sidebar: #0d1628;
+  --color-surface: rgba(148, 163, 184, 0.07);
+  --color-user-message-bubble: rgba(56, 189, 248, 0.12);
+  --color-surface-hover: rgba(148, 163, 184, 0.13);
+  --color-card: #172238;
+  --color-card-border: var(--color-border);
+  --color-popover: #172238;
+  --color-popover-header: #101a2e;
+  --color-popover-border: var(--color-border);
+  --color-input: #172238;
+  --color-input-focused: var(--color-input);
+  --color-input-border: var(--color-border);
+  --color-input-border-hover: var(--color-border-hover);
+  --color-input-border-focused: var(--color-border-hover);
+  --color-terminal-bg: var(--color-background);
+  --color-terminal-cursor: #e2e8f0;
+}

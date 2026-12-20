@@ -37,6 +37,8 @@ export const THEME_MODES: Array<{
   { mode: "system", icon: Monitor },
   { mode: "zai-dark", icon: Moon },
   { mode: "zai-light", icon: Sun },
+  { mode: "sepia", icon: Sun },
+  { mode: "midnight", icon: Moon },
 ];
 
 export type SettingsSectionGroupId = "basics" | "agentCapabilities" | "dataAndStats";
@@ -214,6 +216,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "archives.nav",
     groupId: "dataAndStats",
   },
+  // Persian fork: full chat/settings backup & cross-platform restore (desktop only).
+  {
+    id: "backup",
+    icon: HardDrive,
+    titleId: "settings.backup.title",
+    groupId: "dataAndStats",
+  },
   // 分享管理排在归档管理之后，仅桌面端（docs/conversation-share-v1.md「设置页分享管理」）。
   {
     id: "shares",
@@ -284,6 +293,7 @@ const DESKTOP_ONLY_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "dataSync",
   "shares",
   "worktrees",
+  "backup",
 ]);
 
 export function isSettingsSectionAvailable(

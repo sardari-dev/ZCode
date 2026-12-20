@@ -108,6 +108,15 @@ interface TaskIndexStatePatch {
 const TASK_SEARCH_SNIPPET_PREFIX_RADIUS = 20;
 const TASK_SEARCH_SNIPPET_SUFFIX_RADIUS = 72;
 const TASK_SEARCH_SNIPPET_MAX_CHARS = 140;
+const TASK_SEARCH_CHAR_REPLACEMENTS: Array<[string, string]> = [
+  ["ي", "ی"], ["ى", "ی"], ["ك", "ک"], ["ڪ", "ک"], ["ة", "ه"], ["ۀ", "ه"],
+  ["أ", "ا"], ["إ", "ا"], ["آ", "ا"], ["ٱ", "ا"], ["ؤ", "و"],
+  ["٠", "0"], ["١", "1"], ["٢", "2"], ["٣", "3"], ["٤", "4"],
+  ["٥", "5"], ["٦", "6"], ["٧", "7"], ["٨", "8"], ["٩", "9"],
+  ["۰", "0"], ["۱", "1"], ["۲", "2"], ["۳", "3"], ["۴", "4"],
+  ["۵", "5"], ["۶", "6"], ["۷", "7"], ["۸", "8"], ["۹", "9"],
+];
+
 const TASK_SEARCH_SNIPPET_LIMIT = 4;
 const logger = createServiceLogger("task-index-repo");
 
@@ -1328,6 +1337,26 @@ export class TaskIndexRepo {
     return rows.map((row) => row.task_id);
   }
 
+  /**
+   * Normalize Persian/Arabic search terms the same way the UI does: Arabic letter
+   * variants to Persian, Arabic-Indic digits to ASCII, lowercase, and drop ZWNJ/tatweel.
+   */
+  private normalizePersianTaskSearch(value: string): string {
+    let normalized = value.normalize("NFKC").toLocaleLowerCase();
+    for (const [from, to] of TASK_SEARCH_CHAR_REPLACEMENTS) {
+      normalized = normalized.split(from).join(to);
+    }
+    return normalized.replace(/[\u200B-\u200F\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+  }
+
+  private normalizedTaskSearchSql(expression: string): string {
+    let sql = `LOWER(${expression})`;
+    for (const [from, to] of TASK_SEARCH_CHAR_REPLACEMENTS) {
+      sql = `REPLACE(${sql}, '${from}', '${to}')`;
+    }
+    return `REPLACE(REPLACE(REPLACE(${sql}, char(8204), ''), char(8205), ''), char(1600), '')`;
+  }
+
   async queryTaskList(
     params: ZCodeTaskListQuery & { provider?: ZCodeProvider },
   ): Promise<ZCodeTaskListResult> {
@@ -1339,8 +1368,15 @@ export class TaskIndexRepo {
     }
 
     const search = params.search?.trim();
+    const normalizedSearchTerms = search && search.length > 0 ? this.normalizePersianTaskSearch(search) : null;
     const normalizedSearchLike =
-      search && search.length > 0 ? `%${search.toLocaleLowerCase()}%` : null;
+      normalizedSearchTerms && normalizedSearchTerms.length > 0
+        ? `%${normalizedSearchTerms}%`
+        : null;
+    const compactSearchLike =
+      normalizedSearchTerms && normalizedSearchTerms.length > 0
+        ? `%${normalizedSearchTerms.replace(/\s+/g, "")}%`
+        : null;
     const where = ["deleted = 0", "coalesce(cli_deleted,0) = 0", "cli_created_at IS NOT NULL"];
     const args: Array<string | number> = [];
     if (params.workspaceScopes === "host") {
@@ -1368,15 +1404,21 @@ export class TaskIndexRepo {
       where.push("pinned = 0", "archived = 0");
     }
     if (normalizedSearchLike) {
-      // 之前只按 title 模糊匹配，没有命中聊天正文；TaskSearchDialog 长期搜不到内容。
-      // 现在 title 或 searchable_text 任一命中即视为匹配，正文摘要在结果阶段构建。
-      where.push(
-        "(LOWER(CASE WHEN title_overridden=1 THEN title ELSE cli_title END) LIKE ? OR LOWER(searchable_text) LIKE ?)",
+      // Normalize both sides so Arabic ي/ك vs Persian ی/ک, ZWNJ and Arabic-Indic digits
+      // all match. A compact comparison also ignores spaces/ZWNJ differences.
+      const titleExpr = this.normalizedTaskSearchSql(
+        "CASE WHEN title_overridden=1 THEN title ELSE cli_title END",
       );
-    }
-
-    if (normalizedSearchLike) {
-      args.push(normalizedSearchLike, normalizedSearchLike);
+      const bodyExpr = this.normalizedTaskSearchSql("searchable_text");
+      where.push(
+        `(${titleExpr} LIKE ? OR ${bodyExpr} LIKE ? OR REPLACE(${titleExpr}, ' ', '') LIKE ? OR REPLACE(${bodyExpr}, ' ', '') LIKE ?)`,
+      );
+      args.push(
+        normalizedSearchLike,
+        normalizedSearchLike,
+        compactSearchLike ?? normalizedSearchLike,
+        compactSearchLike ?? normalizedSearchLike,
+      );
     }
     const whereClause = where.join(" AND ");
     const totalRow = this.getDatabase()

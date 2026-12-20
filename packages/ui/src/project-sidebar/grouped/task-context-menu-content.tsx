@@ -26,6 +26,7 @@ export function GroupedTaskContextMenuContent({
   onStartRenameTask,
   onArchiveTask,
   onDeleteTask,
+  onExportTask,
   onMarkTaskAsUnread,
   onOpenTaskPathInFileManager,
   onCopyText,
@@ -49,6 +50,7 @@ export function GroupedTaskContextMenuContent({
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
   onDeleteTask: (task: ZCodeTaskMeta) => void;
+  onExportTask: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   onOpenTaskPathInFileManager: () => void;
   onCopyText: (label: string, text: string | null) => void;
@@ -159,6 +161,34 @@ export function GroupedTaskContextMenuContent({
           {intl.formatMessage({ id: "taskList.deleteChat" })}
         </ContextMenuItem>
       </SidebarNativeTooltip>
+      <ContextMenuSub>
+        <SidebarNativeTooltip>
+          <ContextMenuSubTrigger
+            data-testid="task-export-menu"
+            disabled={Boolean(disabledReason)}
+            title={disabledReason}
+          >
+            {intl.formatMessage({ id: "taskList.exportChat" })}
+          </ContextMenuSubTrigger>
+        </SidebarNativeTooltip>
+        <ContextMenuSubContent className="w-44">
+          {(["markdown", "json", "pdf"] as const).map((format) => (
+            <ContextMenuItem
+              key={format}
+              data-testid={`task-export-${format}`}
+              disabled={Boolean(disabledReason)}
+              title={disabledReason}
+              onSelect={() => {
+                if (!disabledReason) {
+                  onExportTask(task, format);
+                }
+              }}
+            >
+              {intl.formatMessage({ id: `taskList.exportChat.${format}` })}
+            </ContextMenuItem>
+          ))}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
       <SidebarNativeTooltip>
         <ContextMenuItem
           disabled={Boolean(disabledReason)}

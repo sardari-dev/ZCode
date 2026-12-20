@@ -67,6 +67,7 @@ import {
 import { createTempTextAttachment } from "./tempTextAttachment.js";
 import { materializeWorkflowArtifactFile } from "./workflowArtifactFile.js";
 import { registerDesktopSaveFileIpcHandler } from "./desktopSaveFile.js";
+import { registerDesktopDataBackupIpcHandler } from "./desktopDataBackup.js";
 import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
 import { registerDesktopMicrophoneIpcHandlers } from "./microphone-access/index.js";
 import { registerDesktopCaptureBrowserGuestPageIpcHandler } from "./desktopCaptureBrowserGuestPage.js";
@@ -179,6 +180,7 @@ export function registerPlatformIpcHandlers(options: {
   });
 
   registerDesktopSaveFileIpcHandler(options.logger);
+  registerDesktopDataBackupIpcHandler();
   registerDesktopPrintToPdfIpcHandler(options.logger);
   registerDesktopMicrophoneIpcHandlers(options.logger);
   registerDesktopCaptureBrowserGuestPageIpcHandler(options.logger);

@@ -87,6 +87,7 @@
     "provider:regression:report": "tsx apps/zcode-cli/tools/provider-regression/src/report-cli.ts",
     "provider:regression": "pnpm --filter @zcode/bootstrap... build && tsx apps/zcode-cli/tools/provider-regression/src/cli.ts",
     "test:git-invocation": "node --import tsx --test scripts/test/git-product-invocation.test.ts",
+    "test:fa": "node --import tsx --test scripts/fa/tests/*.test.ts",
     "test:worktree-lifecycle": "node --import tsx --test scripts/test/worktree-lifecycle.test.ts scripts/test/worktree-purge-admission.test.ts",
     "test:engineering": "vitest run --project engineering",
     "test:engineering:affected": "node scripts/run-affected-engineering-tests.mjs",

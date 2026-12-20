@@ -108,7 +108,7 @@ export function createQuickPickCommands({
       titleId: "quickPick.command.newTask",
       icon: "message",
       shortcut: shortcuts.newTask,
-      keywords: ["new", "task", "任务", "新任务", "新建任务"],
+      keywords: ["new", "task", "任务", "新任务", "新建任务", "چت جدید", "تسک جدید", "کار جدید", "گفتگوی جدید"],
       run: handlers.createTask,
     },
     {
@@ -117,7 +117,7 @@ export function createQuickPickCommands({
       titleId: "quickPick.command.openWorkspace",
       icon: "folder",
       shortcut: shortcuts.openWorkspace,
-      keywords: ["open", "workspace", "folder", "project", "打开", "文件夹", "项目"],
+      keywords: ["open", "workspace", "folder", "project", "打开", "文件夹", "项目", "باز کردن", "پوشه", "پروژه", "فضای کاری"],
       disabled: !allowOpenWorkspace,
       run: handlers.openWorkspace,
     },
@@ -126,7 +126,7 @@ export function createQuickPickCommands({
       sectionId: "suggested",
       titleId: "quickPick.command.settings",
       icon: "settings",
-      keywords: ["settings", "preferences", "配置", "设置"],
+      keywords: ["settings", "preferences", "配置", "设置", "تنظیمات", "تنظیم‌ها", "پیکربندی", "ترجیحات"],
       run: handlers.openSettings,
     },
     {
@@ -135,7 +135,7 @@ export function createQuickPickCommands({
       titleId: "quickPick.command.toggleSidebar",
       icon: isSidebarVisible ? "sidebarClose" : "sidebarOpen",
       shortcut: shortcuts.toggleSidebar,
-      keywords: ["sidebar", "left sidebar", "toggle sidebar", "侧栏", "侧边栏", "切换侧栏"],
+      keywords: ["sidebar", "left sidebar", "toggle sidebar", "侧栏", "侧边栏", "切换侧栏", "نوار کناری", "سایدبار", "پنهان کردن نوار کناری", "نمایش نوار کناری"],
       run: handlers.toggleSidebar,
     },
     {
@@ -144,7 +144,7 @@ export function createQuickPickCommands({
       titleId: "quickPick.command.toggleTerminal",
       icon: "terminal",
       shortcut: shortcuts.toggleTerminal,
-      keywords: ["terminal", "shell", "console", "终端"],
+      keywords: ["terminal", "shell", "console", "终端", "ترمینال", "پایانه", "شل", "کنسول"],
       run: handlers.toggleTerminal,
     },
     ...(supportsEmbeddedBrowser
@@ -165,6 +165,11 @@ export function createQuickPickCommands({
               "网页",
               "显示",
               "隐藏",
+              "پیش‌نمایش",
+              "مرورگر",
+              "وب",
+              "نمایش",
+              "پنهان کردن",
             ],
             run: handlers.togglePreview,
           } satisfies QuickPickCommand,
@@ -175,7 +180,7 @@ export function createQuickPickCommands({
       sectionId: "panels",
       titleId: "quickPick.command.addTerminalTab",
       icon: "terminal",
-      keywords: ["add", "terminal", "tab", "new terminal", "添加终端", "终端标签"],
+      keywords: ["add", "terminal", "tab", "new terminal", "添加终端", "终端标签", "ترمینال جدید", "تب ترمینال", "ترمینال تازه"],
       run: handlers.openTerminalTab,
     },
     ...(supportsEmbeddedBrowser
@@ -185,7 +190,7 @@ export function createQuickPickCommands({
             sectionId: "panels",
             titleId: "quickPick.command.addBrowserTab",
             icon: "browser",
-            keywords: ["add", "browser", "tab", "preview", "添加浏览器", "浏览器标签"],
+            keywords: ["add", "browser", "tab", "preview", "添加浏览器", "浏览器标签", "مرورگر جدید", "تب مرورگر", "مرورگر تازه"],
             run: handlers.openBrowserTab,
           } satisfies QuickPickCommand,
         ]
@@ -195,7 +200,7 @@ export function createQuickPickCommands({
       sectionId: "panels",
       titleId: "quickPick.command.addReviewTab",
       icon: "diff",
-      keywords: ["add", "review", "diff", "changes", "添加审查", "审查标签", "变更"],
+      keywords: ["add", "review", "diff", "changes", "添加审查", "审查标签", "变更", "بازبینی", "تغییرات", "تب بازبینی", "دیف"],
       run: handlers.openReviewTab,
     },
     {
@@ -203,7 +208,7 @@ export function createQuickPickCommands({
       sectionId: "configure",
       titleId: "quickPick.command.settings",
       icon: "settings",
-      keywords: ["settings", "preferences", "配置", "设置"],
+      keywords: ["settings", "preferences", "配置", "设置", "تنظیمات", "تنظیم‌ها", "پیکربندی", "ترجیحات"],
       run: handlers.openSettings,
     },
     {
@@ -214,7 +219,7 @@ export function createQuickPickCommands({
           ? "quickPick.command.switchThemeToDark"
           : "quickPick.command.switchThemeToLight",
       icon: themeTarget === "dark" ? "themeDark" : "themeLight",
-      keywords: ["theme", "dark", "light", "主题", "深色", "浅色"],
+      keywords: ["theme", "dark", "light", "主题", "深色", "浅色", "تم", "پوسته", "تاریک", "روشن", "حالت شب", "حالت روز"],
       run: handlers.switchTheme,
     },
     {
@@ -222,7 +227,7 @@ export function createQuickPickCommands({
       sectionId: "configure",
       titleId: "quickPick.command.skills",
       icon: "skills",
-      keywords: ["skills", "skill", "配置", "技能"],
+      keywords: ["skills", "skill", "配置", "技能", "مهارت", "مهارت‌ها", "اسکیل", "اسکیل‌ها"],
       run: handlers.openSkillsSettings,
     },
     {
@@ -230,7 +235,7 @@ export function createQuickPickCommands({
       sectionId: "configure",
       titleId: "quickPick.command.mcpServers",
       icon: "mcp",
-      keywords: ["mcp", "server", "servers", "MCP", "服务器"],
+      keywords: ["mcp", "server", "servers", "MCP", "服务器", "سرور", "سرورها"],
       run: handlers.openMcpSettings,
     },
   ];
@@ -250,6 +255,10 @@ export function createQuickPickCommands({
       "反馈",
       "我的反馈",
       "工单",
+      "بازخورد",
+      "گزارش مشکل",
+      "پشتیبانی",
+      "تیکت",
     ],
     run: handlers.openFeedback,
   });
@@ -260,7 +269,7 @@ export function createQuickPickCommands({
       sectionId: "app",
       titleId: "quickPick.command.community",
       icon: "community",
-      keywords: ["community", "users", "chat", "用户社群", "社群"],
+      keywords: ["community", "users", "chat", "用户社群", "社群", "انجمن", "جامعه", "کاربران"],
       run: handlers.openCommunity,
     });
   }
@@ -271,7 +280,7 @@ export function createQuickPickCommands({
       sectionId: "app",
       titleId: "quickPick.command.reloadExtensions",
       icon: "reload",
-      keywords: ["extension", "extensions", "reload", "plugin", "扩展", "重新加载", "插件"],
+      keywords: ["extension", "extensions", "reload", "plugin", "扩展", "重新加载", "插件", "افزونه", "افزونه‌ها", "بارگذاری مجدد", "پلاگین"],
       run: handlers.reloadExtensions,
     });
   }
@@ -282,7 +291,7 @@ export function createQuickPickCommands({
       sectionId: "app",
       titleId: "quickPick.command.openExtensionLogs",
       icon: "logs",
-      keywords: ["extension", "extensions", "logs", "console", "plugin", "扩展", "日志", "插件"],
+      keywords: ["extension", "extensions", "logs", "console", "plugin", "扩展", "日志", "插件", "افزونه", "گزارش‌ها", "لاگ", "پلاگین"],
       run: handlers.openExtensionLogs,
     });
   }
@@ -292,7 +301,7 @@ export function createQuickPickCommands({
     sectionId: "app",
     titleId: "quickPick.command.productDocs",
     icon: "book",
-    keywords: ["docs", "documentation", "product docs", "文档", "产品文档"],
+    keywords: ["docs", "documentation", "product docs", "文档", "产品文档", "مستندات", "راهنما", "داکیومنت"],
     run: handlers.openProductDocs,
   });
 
@@ -302,7 +311,7 @@ export function createQuickPickCommands({
       sectionId: "app",
       titleId: "quickPick.command.logout",
       icon: "logout",
-      keywords: ["disconnect", "logout", "sign out", "断开连接", "登出"],
+      keywords: ["disconnect", "logout", "sign out", "断开连接", "登出", "قطع اتصال", "خروج", "خارج شدن"],
       run: handlers.logout,
     });
   } else if (!isLoggedIn && handlers.login) {
@@ -312,7 +321,7 @@ export function createQuickPickCommands({
       titleId: "quickPick.command.login",
       icon: "login",
       // 命令面板的账号动作对用户表达为“连接/断开连接”，搜索词也要同步。
-      keywords: ["connect", "login", "sign in", "连接", "登录"],
+      keywords: ["connect", "login", "sign in", "连接", "登录", "اتصال", "ورود", "وارد شدن"],
       run: handlers.login,
     });
   }

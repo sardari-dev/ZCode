@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-export type Theme = "light" | "dark" | "zai-light" | "zai-dark" | "system";
+export type Theme =
+  | "light"
+  | "dark"
+  | "zai-light"
+  | "zai-dark"
+  | "sepia"
+  | "midnight"
+  | "system";
 export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "zcode-theme";
@@ -18,7 +25,7 @@ export function resolveTheme(theme: Theme): ResolvedTheme {
     return getSystemTheme();
   }
 
-  return theme === "dark" || theme === "zai-dark" ? "dark" : "light";
+  return theme === "dark" || theme === "zai-dark" || theme === "midnight" ? "dark" : "light";
 }
 
 function readAppliedTheme(): ResolvedTheme {
@@ -115,9 +122,18 @@ export function applyTheme(theme: Theme) {
         ? "zai-dark"
         : "zai-light"
       : normalizeThemePreference(theme);
+  // The fork's extra themes layer their overrides on top of a base ZAI theme.
+  const baseTheme =
+    appliedTheme === "sepia"
+      ? "zai-light"
+      : appliedTheme === "midnight"
+        ? "zai-dark"
+        : appliedTheme;
   document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-zai-light", baseTheme === "zai-light");
+  document.documentElement.classList.toggle("theme-zai-dark", baseTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-sepia", appliedTheme === "sepia");
+  document.documentElement.classList.toggle("theme-midnight", appliedTheme === "midnight");
   syncBrowserThemeSurface(resolved);
 }
 
@@ -127,6 +143,8 @@ function isTheme(value: string | null): value is Theme {
     value === "dark" ||
     value === "zai-light" ||
     value === "zai-dark" ||
+    value === "sepia" ||
+    value === "midnight" ||
     value === "system"
   );
 }

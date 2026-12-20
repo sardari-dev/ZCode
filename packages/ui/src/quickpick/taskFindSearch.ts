@@ -1,5 +1,6 @@
 import type { ZCodeTaskMeta } from "@zcode/shared";
 import { formatTaskChangedFileLabel } from "@/lib/taskChangeSummary.js";
+import { matchesNormalizedSearch, normalizeSearchText } from "@/lib/searchNormalize.js";
 
 type TaskFindScope = "conversation" | "changes";
 
@@ -16,7 +17,7 @@ interface TaskFindState {
 }
 
 function normalizeTaskFindText(value: string): string {
-  return value.trim().toLocaleLowerCase();
+  return normalizeSearchText(value);
 }
 
 function getTaskChangeSearchText(task: ZCodeTaskMeta): string {
@@ -41,8 +42,7 @@ export function createTaskFindEntries(
         ? [task.title, task.taskId, task.workspacePath].join(" ")
         : getTaskChangeSearchText(task),
     ]
-      .join(" ")
-      .toLocaleLowerCase(),
+      .join(" "),
   }));
 }
 
@@ -53,7 +53,7 @@ export function getTaskFindState(
 ): TaskFindState {
   const normalizedQuery = normalizeTaskFindText(query);
   const matches = normalizedQuery
-    ? entries.filter((entry) => entry.searchText.includes(normalizedQuery))
+    ? entries.filter((entry) => matchesNormalizedSearch(entry.searchText, normalizedQuery))
     : [];
   const preferredIndex = preferredTaskId
     ? matches.findIndex((entry) => entry.task.taskId === preferredTaskId)

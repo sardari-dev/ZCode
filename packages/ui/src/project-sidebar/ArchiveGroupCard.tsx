@@ -14,6 +14,11 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
+  formatJalaliDate,
+  localizeDigits,
+  useFaPreferences,
+} from "@/lib/faPreferences.js";
+import {
   archiveTaskKey,
   type ArchiveSort,
   type ArchiveGroup,
@@ -35,6 +40,7 @@ export function ArchiveGroupCard({
   onAction: (rows: ProjectTask[], operation: ArchiveOperation) => Promise<void>;
 }) {
   const { intl, locale } = useZCodeIntl();
+  const faPreferences = useFaPreferences();
   const dateFormat = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
@@ -125,7 +131,18 @@ export function ArchiveGroupCard({
                       ).toISOString()}
                       className="text-ui-sm text-foreground-subtle"
                     >
-                      {dateFormat.format(sort === "created" ? task.createdAt : task.updatedAt)}
+                      {(() => {
+                        const timestamp = sort === "created" ? task.createdAt : task.updatedAt;
+                        if (faPreferences.calendar === "jalali") {
+                          return formatJalaliDate(new Date(timestamp), {
+                            digits: faPreferences.digits,
+                            includeYear: true,
+                            includeTime: true,
+                            locale,
+                          });
+                        }
+                        return localizeDigits(dateFormat.format(timestamp), faPreferences.digits);
+                      })()}
                     </time>
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2">

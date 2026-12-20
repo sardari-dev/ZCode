@@ -1,0 +1,53 @@
+name: FA Tests
+
+on:
+  push:
+    branches:
+      - fa-rtl
+  pull_request:
+    branches:
+      - fa-rtl
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fa-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "10.33.2"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+          cache: pnpm
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile || {
+            echo "First pnpm install failed (transient link race); retrying once..."
+            sleep 5
+            pnpm install --frozen-lockfile
+          }
+        env:
+          CI: "true"
+
+      - name: Run Persian/fork tests (bidi, code comments, search)
+        run: pnpm test:fa
+
+      - name: Typecheck
+        run: pnpm typecheck

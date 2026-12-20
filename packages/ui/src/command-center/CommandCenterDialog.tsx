@@ -33,6 +33,8 @@ import { useServices } from "@/hooks/useServices.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
+import { useFaPreferences } from "@/lib/faPreferences.js";
+import { matchesAllSearchTokens, matchesNormalizedSearch } from "@/lib/searchNormalize.js";
 import { toWorkspaceRelativePath } from "@/lib/taskChangeSummary.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { logger } from "@/logger.js";
@@ -95,26 +97,17 @@ function getWorkspaceFileDirectory(entry: WorkspaceFileEntry): string {
   return slashIndex === -1 ? "" : entry.relativePath.slice(0, slashIndex);
 }
 
-function buildWorkspaceFileSearchText(entry: WorkspaceFileEntry): string {
-  return `${entry.name} ${entry.relativePath}`.toLocaleLowerCase();
-}
-
 function filterWorkspaceFileEntries(
   entries: readonly WorkspaceFileEntry[],
   query: string,
 ): WorkspaceFileEntry[] {
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  if (!normalizedQuery) {
+  if (!query.trim()) {
     return [];
   }
 
-  const parts = normalizedQuery.split(/\s+/).filter(Boolean);
   return entries
     .filter((entry) => entry.type === "file")
-    .filter((entry) => {
-      const searchText = buildWorkspaceFileSearchText(entry);
-      return parts.every((part) => searchText.includes(part));
-    })
+    .filter((entry) => matchesAllSearchTokens(`${entry.name} ${entry.relativePath}`, query))
     .slice(0, COMMAND_CENTER_FILE_RESULT_LIMIT);
 }
 
@@ -183,16 +176,11 @@ function resolveQueryScope(rawQuery: string): {
 }
 
 function matchesCommand(command: QuickPickCommand, title: string, query: string): boolean {
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  if (!normalizedQuery) {
+  if (!query.trim()) {
     return true;
   }
 
-  const searchText = `${title} ${command.keywords.join(" ")}`.toLocaleLowerCase();
-  return normalizedQuery
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((part) => searchText.includes(part));
+  return matchesAllSearchTokens(`${title} ${command.keywords.join(" ")}`, query);
 }
 
 function buildTaskResultRows(params: {
@@ -432,6 +420,7 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
 }) {
   const { fileService } = useServices();
   const { intl } = useZCodeIntl();
+  useFaPreferences();
   const workspaceKey = workspaceIdentity?.trim() || workspaceAbsPath;
   const [rawQuery, setRawQuery] = useState("");
   const [manualScope, setManualScope] = useState<CommandCenterSearchScope>("all");

@@ -1,4 +1,5 @@
 import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
+import { matchesNormalizedSearch } from "@/lib/searchNormalize.js";
 
 export type ArchiveSort = "updated" | "created";
 export interface ArchiveGroup {
@@ -15,11 +16,11 @@ export function buildArchiveGroups(
   tree: ProjectTree,
   filter: { query?: string; sort?: ArchiveSort; project?: string } = {},
 ): ArchiveGroup[] {
-  const query = filter.query?.trim().toLocaleLowerCase() ?? "";
+  const query = filter.query?.trim() ?? "";
   const projects = new Map(tree.projects.map((p) => [groupKey(p.hostId, p.id), p]));
   const groups = new Map<string, ArchiveGroup>();
   for (const task of tree.tasks) {
-    if (!task.archived || !task.title.toLocaleLowerCase().includes(query)) continue;
+    if (!task.archived || !matchesNormalizedSearch(task.title, query)) continue;
     const key = groupKey(task.hostId, task.projectId);
     if (filter.project && filter.project !== "all" && key !== filter.project) continue;
     // cwd 可属于多个虚拟项目，不能再用目录叶名和路径合并归档。

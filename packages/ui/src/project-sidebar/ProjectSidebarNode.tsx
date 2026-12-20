@@ -180,6 +180,17 @@ export const ProjectSidebarNode = memo(
         onViewFiles={(rootPath) => runProjectAction(() => onViewFiles(project, rootPath))}
         onDelete={() =>
           runProjectAction(async () => {
+            const confirmed = await confirm({
+              intent: "project-delete",
+              title: intl.formatMessage(
+                { id: "project.deleteConfirmTitle" },
+                { name: project.name },
+              ),
+              description: intl.formatMessage({ id: "project.deleteConfirmDescription" }),
+              confirmLabel: intl.formatMessage({ id: "project.delete" }),
+              confirmVariant: "destructive",
+            });
+            if (!confirmed) return;
             await service!.deleteProject(project.id, project.hostId);
             await refresh();
           })

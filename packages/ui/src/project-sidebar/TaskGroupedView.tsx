@@ -16,11 +16,12 @@ import {
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
-import { Hash, Maximize2, Minimize2 } from "lucide-react";
+import { Hash, ListChecks, Maximize2, Minimize2 } from "lucide-react";
 import { OFF_PEAK_DEFAULT_GROUP_ID } from "@zcode/shared";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+import { BulkTaskManagerDialog } from "@/project-sidebar/BulkTaskManagerDialog.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import type {
@@ -62,6 +63,8 @@ import {
 } from "@/project-sidebar/task-mutation.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
+import { exportTaskConversation } from "@/lib/chatExport.js";
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
@@ -99,11 +102,12 @@ export function TaskGroupedView({
   scrollRef: RefObject<HTMLDivElement | null>;
 }) {
   const { groups: organization, loading } = useProjectDirectory();
-  const { intl } = useZCodeIntl();
+  const { intl, locale } = useZCodeIntl();
   const confirm = useConfirmDialog();
   const presentation = useContext(ProjectTaskListContext);
   const { zcodeTaskService: service, windowControllerService: controller } =
     useBaseWorkspaceServices();
+  const platform = useOptionalPlatform();
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const composerClientNamespace = useComposerClientNamespace();
   const draftScope = readComposerWorkspaceScope(
@@ -146,6 +150,7 @@ export function TaskGroupedView({
   }, [collapsed]);
   const [newGroupSetupId, setNewGroupSetupId] = useState<string | null>(null);
   const [renamingTask, setRenamingTask] = useState<ProjectTask | null>(null);
+  const [bulkManagerOpen, setBulkManagerOpen] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
   const renameInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -259,6 +264,104 @@ export function TaskGroupedView({
     });
     if (command) void move(command);
   };
+  const archiveTasks = async (selectedTasks: ProjectTask[]): Promise<boolean> => {
+    for (const task of selectedTasks) {
+      await mutateProjectTask(
+        { service, controller },
+        task,
+        { kind: "archive", archived: true },
+        getTaskRemoteSessionId(task),
+      );
+      useZCodeSessionStore
+        .getState()
+        .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
+    }
+    await refresh();
+    return true;
+  };
+  const deleteTasks = async (selectedTasks: ProjectTask[]): Promise<boolean> => {
+    if (selectedTasks.length === 0) return false;
+    const confirmed = await confirm({
+      intent: "task-list-delete-chats",
+      title: intl.formatMessage(
+        { id: "taskList.deleteChatsTitle" },
+        { count: String(selectedTasks.length) },
+      ),
+      description: intl.formatMessage({ id: "taskList.deleteChatsDescription" }),
+      confirmLabel: intl.formatMessage({ id: "taskList.deleteChatsConfirm" }),
+      confirmVariant: "destructive",
+    });
+    if (!confirmed) return false;
+
+    const archivedTasks: ProjectTask[] = [];
+    for (const task of selectedTasks) {
+      await mutateProjectTask(
+        { service, controller },
+        task,
+        { kind: "archive", archived: true },
+        getTaskRemoteSessionId(task),
+      );
+      archivedTasks.push({ ...task, archived: true });
+    }
+    const { results } = await previewProjectTaskDeletions(
+      { service, controller },
+      archivedTasks.map((task) => ({ task, remoteSessionId: getTaskRemoteSessionId(task) })),
+    );
+    let failures = 0;
+    for (let index = 0; index < archivedTasks.length; index += 1) {
+      const archivedTask = archivedTasks[index]!;
+      const preview = results[index];
+      if (!preview || !("preview" in preview) || preview.preview.blockedReason) {
+        failures += 1;
+        continue;
+      }
+      try {
+        const deletion = await permanentlyDeleteProjectTask(
+          { service, controller },
+          archivedTask,
+          preview.preview.revision,
+          crypto.randomUUID(),
+          getTaskRemoteSessionId(archivedTask),
+        );
+        if (deletion.status !== "deleted") {
+          failures += 1;
+          continue;
+        }
+        for (const sessionId of deletion.sessionIds) {
+          useZCodeSessionStore
+            .getState()
+            .removeTaskState(archivedTask.workspacePath, sessionId, archivedTask.workspaceIdentity);
+        }
+      } catch (error) {
+        failures += 1;
+        logger.error("[task-groups] bulk delete failed", error);
+      }
+    }
+    await refresh();
+    if (failures > 0) {
+      throw new Error(`${failures} chat(s) could not be deleted`);
+    }
+    return true;
+  };
+  const moveTasksToGroup = async (
+    selectedTasks: ProjectTask[],
+    groupId: string | null,
+  ): Promise<boolean> => {
+    let currentView = authoritativeView;
+    for (const task of selectedTasks) {
+      const nextView = moveTaskByMenu(currentView, task, groupId);
+      const command = groupedMoveCommand(currentView, nextView, {
+        type: "task",
+        task: groupTaskRef(task),
+      });
+      if (command) {
+        await organization.move(command);
+      }
+      currentView = nextView;
+    }
+    await organization.refresh();
+    return true;
+  };
   const updateColor = (id: string, color: TaskGroupColor) =>
     action(() => organization.save({ id, color }));
   const ungroup = (id: string) => action(() => organization.ungroup(id));
@@ -323,6 +426,33 @@ export function TaskGroupedView({
         await refresh();
         toast(intl.formatMessage({ id: "taskList.deleteChatSucceeded" }));
       }, "taskList.deleteChatFailed"),
+    onExportTask: (task: ProjectTask, format: "markdown" | "json" | "pdf") =>
+      action(async () => {
+        if (!platform?.saveFile) {
+          throw new Error("export-unavailable");
+        }
+        const title = task.title?.trim() || intl.formatMessage({ id: "taskList.untitled" });
+        const result = await exportTaskConversation({
+          platform,
+          service,
+          task: {
+            taskId: task.taskId,
+            title,
+            workspacePath: task.workspacePath,
+            ...(task.workspaceIdentity ? { workspaceIdentity: task.workspaceIdentity } : {}),
+          },
+          format,
+          locale,
+        });
+        if (result.status === "canceled") return;
+        if (result.status === "failed") throw new Error(result.error);
+        toast(
+          intl.formatMessage(
+            { id: "taskList.exportChatSucceeded" },
+            { format: format.toUpperCase(), path: result.path ?? title },
+          ),
+        );
+      }, "taskList.exportChatFailed"),
     onOpenFileTree: presentation.onOpenTaskFiles
       ? (task: ProjectTask) =>
           action(() => presentation.onOpenTaskFiles!(task, getTaskRemoteSessionId(task)))
@@ -349,6 +479,8 @@ export function TaskGroupedView({
       onCloseTask: (task: ProjectTask) => rowActionsRef.current.onCloseTask(task),
       onArchiveTask: (task: ProjectTask) => rowActionsRef.current.onArchiveTask(task),
       onDeleteTask: (task: ProjectTask) => rowActionsRef.current.onDeleteTask(task),
+      onExportTask: (task: ProjectTask, format: "markdown" | "json" | "pdf") =>
+        rowActionsRef.current.onExportTask(task, format),
       onOpenFileTree: (task: ProjectTask) => rowActionsRef.current.onOpenFileTree?.(task),
       onMoveTaskToGroup: (task: ProjectTask, id: string | null) =>
         rowActionsRef.current.onMoveTaskToGroup(task, id),
@@ -426,6 +558,19 @@ export function TaskGroupedView({
       {toolbarTarget &&
         createPortal(
           <>
+            <ControlHintTooltip title={intl.formatMessage({ id: "taskList.bulkManage" })}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0 text-foreground-subtle hover:text-foreground"
+                aria-label={intl.formatMessage({ id: "taskList.bulkManage" })}
+                data-testid="bulk-task-manager-open"
+                disabled={!tasks.some((task) => !task.archived)}
+                onClick={() => setBulkManagerOpen(true)}
+              >
+                <ListChecks className="size-3.5" />
+              </Button>
+            </ControlHintTooltip>
             <ControlHintTooltip title={toggleLabel}>
               <Button
                 variant="ghost"
@@ -506,6 +651,16 @@ export function TaskGroupedView({
             setRenamingTask(null);
           }, "taskList.renameFailed")
         }
+      />
+      <BulkTaskManagerDialog
+        open={bulkManagerOpen}
+        onOpenChange={setBulkManagerOpen}
+        tasks={tasks}
+        groups={groups}
+        workspaceLabelFor={getWorkspaceLabel}
+        onArchiveTasks={archiveTasks}
+        onDeleteTasks={deleteTasks}
+        onMoveTasksToGroup={moveTasksToGroup}
       />
       <DndContext {...drag.dnd}>
         <div ref={drag.root} className="px-2 pb-4" data-testid="task-grouped-view">

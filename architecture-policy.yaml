@@ -2113,8 +2113,16 @@ exceptions:
     paths:
       - packages/ui/src/lib/bidi.ts
       - packages/ui/src/lib/rehypeBidiAuto.ts
+      - packages/ui/src/lib/codeCommentBidi.ts
+      - packages/ui/src/lib/faPreferences.ts
+      - packages/ui/src/lib/searchNormalize.ts
+      - packages/ui/src/lib/chatExport.ts
+      - packages/ui/src/project-sidebar/BulkTaskManagerDialog.tsx
+      - packages/ui/src/settings/BackupRestoreSection.tsx
       - packages/desktop/src/main/faUpdateConfig.ts
-    reason: "Persian/RTL fork - bidi direction helpers, the per-block rehype plugin, and the fork update feed URL. Fork-local additions under existing legacy modules (ui lib, desktop main); upstream module boundaries are unchanged."
+      - packages/desktop/src/main/desktopDataBackup.ts
+      - packages/desktop/src/main/desktopFaRestoreBootstrap.ts
+    reason: "Persian/RTL fork - bidi direction helpers, per-block rehype plugin, Persian preferences/calendar/search/export helpers, bulk chat manager, backup & restore UI, and desktop backup/restore bootstrap. Fork-local additions under existing legacy modules; upstream module boundaries are unchanged."
   - id: official-glm54-model-id-catalog-edit
     rule: unmanaged-new-file
     paths: [packages/shared/src/official-glm-model-id.ts]

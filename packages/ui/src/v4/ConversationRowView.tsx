@@ -132,6 +132,7 @@ import { splitUserInputEpilogue } from "@/v4/ConversationUserInputEpilogue.js";
 import { ConversationHookDetailsAction } from "@/v4/ConversationHookDetailsAction.js";
 import { ConversationTimelineMarkerDivider } from "@/v4/ConversationShareReadonlyTimeline.js";
 import { formatMessageTimeLabel } from "@/v4/messageTimeLabel.js";
+import { useFaPreferences } from "@/lib/faPreferences.js";
 import { parseConversationShareContext } from "@/lib/conversationShareContext.js";
 import { resolveAttachmentPreviewKind } from "@/lib/chatAttachmentMetadata.js";
 import { isAbsoluteFilePath } from "@/lib/path.js";
@@ -2077,6 +2078,8 @@ function ConversationRowViewImpl({
   reasoningContentVariant,
   userInputStatus,
 }: ConversationRowViewProps) {
+  // Re-render timestamps when the Persian calendar/digits preference changes.
+  useFaPreferences();
   switch (row.kind) {
     case "userInput":
       return (

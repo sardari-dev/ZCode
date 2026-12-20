@@ -93,6 +93,8 @@ import type {
   LoadCliMcpFromUserDirectoryRequest,
   MigrateLegacyCommonMcpRequest,
   SaveCliMcpToUserDirectoryRequest,
+  DataBackupResult,
+  DataRestoreResult,
   SaveFileRequest,
   SaveFileResult,
   PrintPageToPdfResult,
@@ -390,6 +392,10 @@ contextBridge.exposeInMainWorld("zcode", {
   /** 通过 main process 的原生另存为对话框明确落盘 */
   saveFile: (payload: SaveFileRequest): Promise<SaveFileResult> =>
     ipcRenderer.invoke(PlatformChannels.SaveFile, payload),
+  createDataBackup: (): Promise<DataBackupResult> =>
+    ipcRenderer.invoke(PlatformChannels.CreateDataBackup),
+  restoreDataBackup: (): Promise<DataRestoreResult> =>
+    ipcRenderer.invoke(PlatformChannels.RestoreDataBackup),
   /** 将当前页面的 print 媒体版面导出为 PDF（Chromium 打印引擎，矢量文本） */
   printPageToPdf: (): Promise<PrintPageToPdfResult> =>
     ipcRenderer.invoke(PlatformChannels.PrintToPdf),

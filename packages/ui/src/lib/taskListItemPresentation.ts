@@ -1,5 +1,11 @@
 import type { ZCodeTaskMeta } from "@zcode/shared";
 import type { TaskListRowActivity } from "@/v4/taskListRowActivity.js";
+import {
+  formatJalaliDate,
+  getFaPreferences,
+  gregorianToJalali,
+  localizeDigits,
+} from "@/lib/faPreferences.js";
 
 // 行根同时承载选择、拖拽和菜单；行内按钮、交互胶囊与工作流运行行有自己的点击语义，
 // 双击这些目标不能让重命名弹窗从行根冒泡出来。
@@ -56,18 +62,54 @@ export function formatTaskRelativeTime(
     formatMessage: (desc: { id: string }, values?: Record<string, string>) => string;
   },
 ): string {
+  const prefs = getFaPreferences();
+  const localize = (value: string) => localizeDigits(value, prefs.digits);
   const diff = Date.now() - timestamp;
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return intl.formatMessage({ id: "taskList.justNow" });
+  if (minutes < 1) return localize(intl.formatMessage({ id: "taskList.justNow" }));
   if (minutes < 60) {
-    return intl.formatMessage({ id: "taskList.minutesAgo" }, { minutes: String(minutes) });
+    return localize(
+      intl.formatMessage({ id: "taskList.minutesAgo" }, { minutes: String(minutes) }),
+    );
   }
 
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return intl.formatMessage({ id: "taskList.hoursAgo" }, { hours: String(hours) });
+    return localize(intl.formatMessage({ id: "taskList.hoursAgo" }, { hours: String(hours) }));
   }
 
   const days = Math.floor(hours / 24);
-  return intl.formatMessage({ id: "taskList.daysAgo" }, { days: String(days) });
+  if (prefs.calendar === "jalali" && days >= 7) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    return formatJalaliDate(date, {
+      digits: prefs.digits,
+      includeYear: gregorianToJalali(date).jy !== gregorianToJalali(now).jy,
+    });
+  }
+  return localize(intl.formatMessage({ id: "taskList.daysAgo" }, { days: String(days) }));
+}
+
+/** Full timestamp for hover tooltips, honoring the Persian calendar and digit preference. */
+export function formatTaskDateTimeTitle(timestamp: number): string {
+  const prefs = getFaPreferences();
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "";
+  if (prefs.calendar === "jalali") {
+    return formatJalaliDate(date, {
+      digits: prefs.digits,
+      includeYear: true,
+      includeTime: true,
+    });
+  }
+  return localizeDigits(
+    new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date),
+    prefs.digits,
+  );
 }

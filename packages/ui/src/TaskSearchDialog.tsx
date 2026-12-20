@@ -17,6 +17,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { formatCommandShortcutLabel, matchesPrimaryShortcut } from "@/lib/keyboardShortcuts.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
+import { useFaPreferences } from "@/lib/faPreferences.js";
 import { HighlightedMatchText } from "@/quickpick/HighlightedMatchText.js";
 import {
   quickPickCommandClassName,
@@ -99,6 +100,7 @@ export function TaskSearchDialog({
   openRequestId?: number;
 }) {
   const { intl } = useZCodeIntl();
+  useFaPreferences();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [expandedTaskKeys, setExpandedTaskKeys] = useState<Set<string>>(() => new Set());

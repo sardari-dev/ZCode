@@ -24,6 +24,7 @@ import {
 } from "@/store/codingPlanQuotaResetState.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
+import { applyFaPreferences } from "@/lib/faPreferences.js";
 import {
   applyUiFontSizePx,
   loadUiFontSizePx,
@@ -585,6 +586,7 @@ export function createZCodeStore(
   applyTheme(useStore.getState().theme);
   applyUiFontSizePx(useStore.getState().uiFontSizePx);
   applyFontSmoothing(useStore.getState().fontSmoothingEnabled);
+  applyFaPreferences();
   document.documentElement.classList.toggle(
     "dark",
     resolveTheme(useStore.getState().theme) === "dark",

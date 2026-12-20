@@ -12,6 +12,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import { matchesNormalizedSearch } from "@/lib/searchNormalize.js";
 import {
   QUICK_PICK_SECTION_ORDER,
   type QuickPickCommand,
@@ -25,6 +26,10 @@ import {
   quickPickListClassName,
   quickPickShortcutPillClassName,
 } from "@/quickpick/quickPickStyles.js";
+
+function filterQuickPickCommand(value: string, search: string): number {
+  return matchesNormalizedSearch(value, search) ? 1 : 0;
+}
 
 export function QuickPickCommandDialog({
   open,
@@ -53,7 +58,7 @@ export function QuickPickCommandDialog({
       description={intl.formatMessage({ id: "quickPick.description" })}
       className={quickPickDialogClassName}
     >
-      <Command className={quickPickCommandClassName}>
+      <Command className={quickPickCommandClassName} filter={filterQuickPickCommand}>
         <CommandInput
           placeholder={intl.formatMessage({ id: "quickPick.placeholder" })}
           className={quickPickInputClassName}

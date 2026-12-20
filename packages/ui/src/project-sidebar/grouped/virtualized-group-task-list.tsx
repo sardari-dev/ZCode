@@ -61,6 +61,7 @@ export function VirtualizedGroupedTaskList({
   onStartRenameTask,
   onArchiveTask,
   onDeleteTask,
+  onExportTask,
   onMarkTaskAsUnread,
   activeDragTaskKey,
   tooltipsDisabled,
@@ -82,6 +83,7 @@ export function VirtualizedGroupedTaskList({
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
   onDeleteTask: (task: ZCodeTaskMeta) => void;
+  onExportTask: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   activeDragTaskKey?: string | null;
   tooltipsDisabled?: boolean;
@@ -194,6 +196,7 @@ export function VirtualizedGroupedTaskList({
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask}
+        onExportTask={onExportTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
         dragId={taskKey(task)}
         dragging={activeDragTaskKey === taskKey(task)}

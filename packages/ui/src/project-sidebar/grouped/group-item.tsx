@@ -76,6 +76,7 @@ export function GroupItem({
   onStartRenameTask,
   onArchiveTask,
   onDeleteTask,
+  onExportTask,
   onMarkTaskAsUnread,
   newGroupSetup,
   onNewGroupSetupStarted,
@@ -110,6 +111,7 @@ export function GroupItem({
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
   onDeleteTask: (task: ZCodeTaskMeta) => void;
+  onExportTask: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   newGroupSetup: boolean;
   onNewGroupSetupStarted: (groupId: string) => void;
@@ -745,7 +747,8 @@ export function GroupItem({
                     onMoveTaskToTop={onMoveTaskToTop}
                     onStartRenameTask={onStartRenameTask}
                     onArchiveTask={onArchiveTask}
-                      onDeleteTask={onDeleteTask}
+                    onDeleteTask={onDeleteTask}
+                    onExportTask={onExportTask}
                     onMarkTaskAsUnread={onMarkTaskAsUnread}
                     activeDragTaskKey={activeDragTaskKey}
                     tooltipsDisabled={tooltipsDisabled}
@@ -775,6 +778,7 @@ export function GroupItem({
                       onStartRenameTask={onStartRenameTask}
                       onArchiveTask={onArchiveTask}
                       onDeleteTask={onDeleteTask}
+                      onExportTask={onExportTask}
                       onMarkTaskAsUnread={onMarkTaskAsUnread}
                       activeDragTaskKey={activeDragTaskKey}
                       tooltipsDisabled={tooltipsDisabled}

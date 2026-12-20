@@ -19,6 +19,7 @@ export type SettingsSectionId =
   | "projects"
   | "worktrees"
   | "archives"
+  | "backup"
   | "shares"
   | "usage"
   | "subagents"
@@ -104,6 +105,7 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "projects" ||
     value === "worktrees" ||
     value === "archives" ||
+    value === "backup" ||
     value === "shares" ||
     value === "usage" ||
     value === "subagents" ||

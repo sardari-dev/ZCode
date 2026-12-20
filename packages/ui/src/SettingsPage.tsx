@@ -110,6 +110,7 @@ import {
 } from "@/settings-search/index.js";
 import { resolveComputerUseAvailability } from "@/settings/computerUseAvailability.js";
 import { MigrationSection } from "@/settings/MigrationSection.js";
+import { BackupRestoreSection } from "./settings/BackupRestoreSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
 import {
   SettingsBreadcrumbProvider,
@@ -2199,6 +2200,8 @@ export function SettingsPage({
                               workspaceIdentity={activeWorkspaceIdentity}
                               isDesktop={isDesktop}
                             />
+                          ) : activeSection === "backup" ? (
+                            <BackupRestoreSection isDesktop={Boolean(isDesktop)} />
                           ) : activeSection === "projects" ? (
                             <ProjectManagement />
                           ) : activeSection === "archives" ? (

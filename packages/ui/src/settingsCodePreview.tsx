@@ -22,6 +22,13 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { CodePreviewSettings } from "@/store/index.js";
 import { THEME_MODES } from "@/settings/settingsPageConfig.js";
 import { MAX_UI_FONT_SIZE_PX, MIN_UI_FONT_SIZE_PX } from "@/lib/uiFontSize.js";
+import {
+  setFaPreference,
+  useFaPreferences,
+  type FaCalendar,
+  type FaDigits,
+  type FaFont,
+} from "@/lib/faPreferences.js";
 
 function FontSizeInput({
   value,
@@ -101,6 +108,7 @@ export function AppearanceSectionContent({
 }) {
   const { intl } = useZCodeIntl();
   const activePreviewMode = resolveTheme(theme);
+  const faPreferences = useFaPreferences();
 
   return (
     <>
@@ -175,6 +183,90 @@ export function AppearanceSectionContent({
                 }
               />
             ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="min-w-0 space-y-3">
+        <div>
+          <h3 className="text-ui-lg font-semibold text-foreground">
+            {intl.formatMessage({ id: "settings.appearance.persianTitle" })}
+          </h3>
+          <p className="mt-1 text-ui-base leading-6 text-foreground-subtle">
+            {intl.formatMessage({ id: "settings.appearance.persianDescription" })}
+          </p>
+        </div>
+        <Card className="border border-border bg-card py-0 shadow-none">
+          <CardContent className="space-y-0 px-0">
+            <SettingsRow
+              searchId="settings.faFont"
+              label={intl.formatMessage({ id: "settings.faFont" })}
+              description={intl.formatMessage({ id: "settings.faFontDescription" })}
+              control={
+                <Select
+                  value={faPreferences.font}
+                  onValueChange={(value) => setFaPreference("font", value as FaFont)}
+                >
+                  <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="vazirmatn">
+                      {intl.formatMessage({ id: "settings.faFont.vazirmatn" })}
+                    </SelectItem>
+                    <SelectItem value="system">
+                      {intl.formatMessage({ id: "settings.faFont.system" })}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+            />
+            <SettingsRow
+              searchId="settings.faCalendar"
+              label={intl.formatMessage({ id: "settings.faCalendar" })}
+              description={intl.formatMessage({ id: "settings.faCalendarDescription" })}
+              control={
+                <Select
+                  value={faPreferences.calendar}
+                  onValueChange={(value) => setFaPreference("calendar", value as FaCalendar)}
+                >
+                  <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gregorian">
+                      {intl.formatMessage({ id: "settings.faCalendar.gregorian" })}
+                    </SelectItem>
+                    <SelectItem value="jalali">
+                      {intl.formatMessage({ id: "settings.faCalendar.jalali" })}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+            />
+            <SettingsRow
+              searchId="settings.faDigits"
+              label={intl.formatMessage({ id: "settings.faDigits" })}
+              description={intl.formatMessage({ id: "settings.faDigitsDescription" })}
+              control={
+                <Select
+                  value={faPreferences.digits}
+                  onValueChange={(value) => setFaPreference("digits", value as FaDigits)}
+                >
+                  <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="latin">
+                      {intl.formatMessage({ id: "settings.faDigits.latin" })}
+                    </SelectItem>
+                    <SelectItem value="persian">
+                      {intl.formatMessage({ id: "settings.faDigits.persian" })}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+            />
           </CardContent>
         </Card>
       </div>

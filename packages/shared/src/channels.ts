@@ -258,6 +258,10 @@ export const PlatformChannels = {
   MaterializeWorkflowArtifactFile: "zcode:materialize-workflow-artifact-file",
   /** Renderer → Main：通过原生另存为对话框保存文件 */
   SaveFile: "zcode:save-file",
+  /** Renderer → Main: create portable data backup zip (Persian fork) */
+  CreateDataBackup: "zcode:create-data-backup",
+  /** Renderer → Main: stage data backup restore for next launch (Persian fork) */
+  RestoreDataBackup: "zcode:restore-data-backup",
   /** Renderer → Main：用 Chromium 打印引擎把当前页面 print 媒体版面导出为 PDF */
   PrintToPdf: "zcode:print-to-pdf",
   /** Renderer → Main：检查并按需请求系统麦克风权限 */

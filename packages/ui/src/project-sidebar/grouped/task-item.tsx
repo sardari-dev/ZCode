@@ -64,6 +64,7 @@ function GroupedTaskItemComponent({
   onStartRenameTask,
   onArchiveTask,
   onDeleteTask,
+  onExportTask,
   onMarkTaskAsUnread,
   dragId,
   dragging,
@@ -85,6 +86,7 @@ function GroupedTaskItemComponent({
   onStartRenameTask: (task: ZCodeTaskMeta) => void;
   onArchiveTask: (task: ZCodeTaskMeta) => void;
   onDeleteTask: (task: ZCodeTaskMeta) => void;
+  onExportTask: (task: ZCodeTaskMeta, format: "markdown" | "json" | "pdf") => void;
   onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
@@ -109,6 +111,7 @@ function GroupedTaskItemComponent({
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask}
+        onExportTask={onExportTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
         dragId={dragId}
         dragging={dragging}
