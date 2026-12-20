@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Download the latest release
+    url: https://github.com/sardari-dev/ZCode/releases/latest
+    about: Linux .deb and Windows installer downloads and update manifests.
+  - name: Persian documentation
+    url: https://github.com/sardari-dev/ZCode/blob/fa-rtl/README.fa.md
+    about: Installation, auto-update, and feature guide in Persian.
+  - name: Contributing guide
+    url: https://github.com/sardari-dev/ZCode/blob/fa-rtl/CONTRIBUTING.md
+    about: Development setup, RTL guidelines, tests, and PR process.

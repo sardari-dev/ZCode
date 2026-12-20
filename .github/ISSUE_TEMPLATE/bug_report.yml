@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a problem with the Persian/RTL fork of ZCode
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please make sure your report does **not** contain private chats, API keys, tokens, credentials, or personal file paths. Replace screenshots with sanitized/demo content if needed.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this has not been reported yet.
+          required: true
+        - label: I am using the latest release from the Releases page (or the current fa-rtl build).
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Send ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ZCode version
+      placeholder: "e.g. 4.2.7-fa1 (Settings → About or the window title)"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Ubuntu/Debian (Linux)
+        - Windows
+        - Other Linux
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - RTL / bidi text
+        - Code block or Persian comment
+        - Table
+        - Chat input or messages
+        - Sidebar or header titles
+        - Update / installer
+        - Backup & restore
+        - Export chat
+        - Bulk chat manager
+        - Search
+        - Jalali calendar / Persian digits / font
+        - Themes
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or sanitized screenshots (optional)
+      description: Attach logs or images with all private information removed.

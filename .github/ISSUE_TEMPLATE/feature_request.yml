@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an improvement for Persian users or the fork's workflow
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please describe the problem and the behavior you want. Do not include private chats, credentials, or personal data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What is hard or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the app do instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - RTL / bidi text
+        - Chat management / export / backup
+        - Search
+        - Jalali calendar / Persian digits / font
+        - Themes / appearance
+        - Command palette / shortcuts
+        - Builds / auto-update
+        - Documentation / community
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
