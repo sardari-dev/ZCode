@@ -2108,6 +2108,13 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
+  - id: fa-rtl-bidi-support
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/lib/bidi.ts
+      - packages/ui/src/lib/rehypeBidiAuto.ts
+      - packages/desktop/src/main/faUpdateConfig.ts
+    reason: "Persian/RTL fork - bidi direction helpers, the per-block rehype plugin, and the fork update feed URL. Fork-local additions under existing legacy modules (ui lib, desktop main); upstream module boundaries are unchanged."
   - id: official-glm54-model-id-catalog-edit
     rule: unmanaged-new-file
     paths: [packages/shared/src/official-glm-model-id.ts]
@@ -2737,10 +2744,3 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/desktop/src/main/desktopWindowTransform.ts]
     reason: v4.2.0 已合入的 Linux 窗口缩放/拖动状态跟踪器（commit 3f367f4680），位于既有的 desktopWindowChrome.ts 同目录并仅由其调用以在非拖动期间移除外壳 clip-path；原提交漏登架构例外，不新增模块边界，接管整个 desktop 主进程目录不在本次开源同步范围内。
-  - id: fa-rtl-bidi-support
-    rule: unmanaged-new-file
-    paths:
-      - packages/ui/src/lib/bidi.ts
-      - packages/ui/src/lib/rehypeBidiAuto.ts
-      - packages/desktop/src/main/faUpdateConfig.ts
-    reason: "Persian/RTL fork - bidi direction helpers, the per-block rehype plugin, and the fork update feed URL. Fork-local additions under existing legacy modules (ui lib, desktop main); upstream module boundaries are unchanged."
