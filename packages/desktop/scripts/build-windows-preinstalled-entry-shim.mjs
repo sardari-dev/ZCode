@@ -141,7 +141,7 @@ async function build(outputDir, targetArch, source, deadline) {
         "-B",
         buildDir,
         "-G",
-        "Visual Studio 17 2022",
+        process.env.ZCODE_WINDOWS_CMAKE_GENERATOR?.trim() || "Visual Studio 17 2022",
         "-A",
         targetArch === "arm64" ? "ARM64" : "x64",
         `-DZCODE_SHIM_OUTPUT_DIR=${builtDir.replaceAll("\\", "/")}`,
