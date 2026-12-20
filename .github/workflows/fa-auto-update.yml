@@ -134,10 +134,12 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           TAG="${{ steps.assets.outputs.tag }}"
           DEB="${{ steps.assets.outputs.deb }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml --clobber
+          REPO="${{ github.repository }}"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml --clobber --repo "$REPO"
           else
             gh release create "$TAG" "$DEB" "${DEB}.sha256" packages/desktop/dist/latest-linux.yml \
+              --repo "$REPO" \
               --target "$(git rev-parse HEAD)" \
               --title "ZCode ${VERSION} (Persian RTL)" \
               --notes "Auto-built from upstream zai-org/ZCode plus the Persian/RTL commits on fa-rtl."
